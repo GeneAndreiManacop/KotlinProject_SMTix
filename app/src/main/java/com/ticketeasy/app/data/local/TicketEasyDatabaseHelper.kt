@@ -463,4 +463,105 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         cursor?.close()
         return reservation
     }
+
+    fun getReservationsForUser(userId: Long): List<com.ticketeasy.app.data.model.TicketReservation> {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_RESERVATIONS,
+            null,
+            "$COLUMN_RES_USER_ID = ?",
+            arrayOf(userId.toString()),
+            null,
+            null,
+            "$COLUMN_RES_CREATED_AT DESC"
+        )
+
+        val list = mutableListOf<com.ticketeasy.app.data.model.TicketReservation>()
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                list.add(
+                    com.ticketeasy.app.data.model.TicketReservation(
+                        id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_ID)),
+                        ticketId = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_TICKET_ID)),
+                        userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_USER_ID)),
+                        movieKey = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_MOVIE_KEY)),
+                        movieTitle = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_MOVIE_TITLE)),
+                        cinemaNumber = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RES_CINEMA_NUMBER)),
+                        showDate = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SHOW_DATE)),
+                        showTime = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SHOW_TIME)),
+                        selectedSeats = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SELECTED_SEATS)).split(","),
+                        pricePerSeat = cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_RES_PRICE_PER_SEAT)),
+                        totalAmount = cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_RES_TOTAL_AMOUNT)),
+                        paymentMethod = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_PAYMENT_METHOD)),
+                        status = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_STATUS)),
+                        createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_CREATED_AT))
+                    )
+                )
+            } while (cursor.moveToNext())
+        }
+        cursor?.close()
+        return list
+    }
+
+    fun getNotificationsForUser(userId: Long): List<com.ticketeasy.app.data.model.AppNotification> {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_NOTIFICATIONS,
+            null,
+            "$COLUMN_NOTIF_USER_ID = ?",
+            arrayOf(userId.toString()),
+            null,
+            null,
+            "$COLUMN_NOTIF_CREATED_AT DESC"
+        )
+
+        val list = mutableListOf<com.ticketeasy.app.data.model.AppNotification>()
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                list.add(
+                    com.ticketeasy.app.data.model.AppNotification(
+                        id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_ID)),
+                        userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_USER_ID)),
+                        title = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_TITLE)),
+                        message = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_MESSAGE)),
+                        ticketId = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_TICKET_ID)),
+                        isRead = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_IS_READ)) == 1,
+                        createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_CREATED_AT))
+                    )
+                )
+            } while (cursor.moveToNext())
+        }
+        cursor?.close()
+        return list
+    }
+
+    fun getUnreadNotificationCount(userId: Long): Int {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT COUNT(*) FROM $TABLE_NOTIFICATIONS WHERE $COLUMN_NOTIF_USER_ID = ? AND $COLUMN_NOTIF_IS_READ = 0",
+            arrayOf(userId.toString())
+        )
+        var count = 0
+        if (cursor != null && cursor.moveToFirst()) {
+            count = cursor.getInt(0)
+        }
+        cursor?.close()
+        return count
+    }
+
+    fun markNotificationAsRead(notificationId: Long): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_NOTIF_IS_READ, 1)
+        }
+        return db.update(TABLE_NOTIFICATIONS, values, "$COLUMN_NOTIF_ID = ?", arrayOf(notificationId.toString())) > 0
+    }
+
+    fun markAllNotificationsAsRead(userId: Long): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_NOTIF_IS_READ, 1)
+        }
+        return db.update(TABLE_NOTIFICATIONS, values, "$COLUMN_NOTIF_USER_ID = ?", arrayOf(userId.toString())) > 0
+    }
 }

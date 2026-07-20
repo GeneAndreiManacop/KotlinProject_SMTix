@@ -52,4 +52,34 @@ class DatabaseMigrationTest {
         assertEquals("Moana", reservation?.movieTitle)
         assertEquals(listOf("A1", "A2"), reservation?.selectedSeats)
     }
+
+    @Test
+    fun testUserIsolation() {
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val dbHelper = TicketEasyDatabaseHelper(appContext)
+
+        // User 1 order
+        dbHelper.saveConfirmedReservation(
+            "TCKEY-U1", 1L, "m1", "M1", 1, "D1", "T1", "S1", 100.0, 100.0, "G"
+        )
+        // User 2 order
+        dbHelper.saveConfirmedReservation(
+            "TCKEY-U2", 2L, "m2", "M2", 2, "D2", "T2", "S2", 200.0, 200.0, "M"
+        )
+
+        val u1Orders = dbHelper.getReservationsForUser(1L)
+        val u2Orders = dbHelper.getReservationsForUser(2L)
+
+        assertEquals(1, u1Orders.size)
+        assertEquals("TCKEY-U1", u1Orders[0].ticketId)
+        assertEquals(1, u2Orders.size)
+        assertEquals("TCKEY-U2", u2Orders[0].ticketId)
+        
+        val u1Notifs = dbHelper.getNotificationsForUser(1L)
+        val u2Notifs = dbHelper.getNotificationsForUser(2L)
+        
+        assertEquals(1, u1Notifs.size)
+        assertEquals(1, u2Notifs.size)
+        assertNotEquals(u1Notifs[0].id, u2Notifs[0].id)
+    }
 }

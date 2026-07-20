@@ -35,6 +35,8 @@ import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
+import com.ticketeasy.app.ui.viewmodel.NotificationsViewModel
+import com.ticketeasy.app.ui.viewmodel.OrdersViewModel
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 
 @Composable
@@ -44,12 +46,30 @@ fun TicketEasyNavHost(
     moviesViewModel: MoviesViewModel,
     favoritesViewModel: FavoritesViewModel,
     movieDetailsViewModel: MovieDetailsViewModel,
-    reservationViewModel: ReservationViewModel
+    reservationViewModel: ReservationViewModel,
+    ordersViewModel: OrdersViewModel,
+    notificationsViewModel: NotificationsViewModel
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
     val profileState by authViewModel.profileState.collectAsStateWithLifecycle()
+    val notificationsState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
+    
+    val userId = profileState.user?.id ?: -1L
+
+    LaunchedEffect(userId) {
+        if (userId != -1L) {
+            notificationsViewModel.loadNotifications(userId)
+        }
+    }
+
+    val reservationState by reservationViewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(reservationState.confirmedTicketId) {
+        if (reservationState.confirmedTicketId != null && userId != -1L) {
+            notificationsViewModel.loadNotifications(userId)
+        }
+    }
 
     if (sessionState.isChecking) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -92,6 +112,7 @@ fun TicketEasyNavHost(
                 AuthenticatedShell(
                     title = "TicketEasy",
                     currentRoute = currentRoute,
+                    unreadCount = notificationsState.unreadCount,
                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onNavigate = { route -> navigateTopLevel(navController, route) }
                 ) { paddingValues ->
@@ -111,6 +132,7 @@ fun TicketEasyNavHost(
                 AuthenticatedShell(
                     title = "Movies",
                     currentRoute = currentRoute,
+                    unreadCount = notificationsState.unreadCount,
                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onNavigate = { route -> navigateTopLevel(navController, route) }
                 ) { paddingValues ->
@@ -129,12 +151,18 @@ fun TicketEasyNavHost(
                 AuthenticatedShell(
                     title = "My Orders",
                     currentRoute = currentRoute,
+                    unreadCount = notificationsState.unreadCount,
                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onNavigate = { route -> navigateTopLevel(navController, route) }
                 ) { paddingValues ->
                     OrdersScreen(
                         paddingValues = paddingValues,
-                        onBrowseMovies = { navController.navigate(Screen.Movies.route) }
+                        onBrowseMovies = { navController.navigate(Screen.Movies.route) },
+                        onOrderClick = { ticketId ->
+                            navController.navigate(Screen.TicketDetails.createRoute(ticketId))
+                        },
+                        ordersViewModel = ordersViewModel,
+                        authViewModel = authViewModel
                     )
                 }
             }
@@ -142,6 +170,7 @@ fun TicketEasyNavHost(
                 AuthenticatedShell(
                     title = "Profile",
                     currentRoute = currentRoute,
+                    unreadCount = notificationsState.unreadCount,
                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onNavigate = { route -> navigateTopLevel(navController, route) }
                 ) { paddingValues ->
@@ -151,6 +180,8 @@ fun TicketEasyNavHost(
                         onLogout = {
                             authViewModel.logout()
                             favoritesViewModel.clearState()
+                            ordersViewModel.clearState()
+                            notificationsViewModel.clearState()
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }
@@ -160,7 +191,14 @@ fun TicketEasyNavHost(
                 }
             }
             composable(Screen.Notifications.route) {
-                NotificationsScreen(onBack = { navController.popBackStack() })
+                NotificationsScreen(
+                    onBack = { navController.popBackStack() },
+                    onTicketClick = { ticketId ->
+                        navController.navigate(Screen.TicketDetails.createRoute(ticketId))
+                    },
+                    notificationsViewModel = notificationsViewModel,
+                    authViewModel = authViewModel
+                )
             }
             composable(Screen.Favorites.route) {
                 FavoriteMoviesScreen(

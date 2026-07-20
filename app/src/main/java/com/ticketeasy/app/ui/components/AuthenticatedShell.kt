@@ -1,6 +1,7 @@
 package com.ticketeasy.app.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -12,9 +13,11 @@ fun AuthenticatedShell(
     currentRoute: String?,
     showBack: Boolean = false,
     showNotifications: Boolean = true,
+    unreadCount: Int = 0,
     onBackClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onNavigate: (String) -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -23,8 +26,10 @@ fun AuthenticatedShell(
                 title = title,
                 showBack = showBack,
                 showNotifications = showNotifications,
+                unreadCount = unreadCount,
                 onBackClick = onBackClick,
-                onNotificationsClick = onNotificationsClick
+                onNotificationsClick = onNotificationsClick,
+                actions = actions
             )
         },
         bottomBar = {

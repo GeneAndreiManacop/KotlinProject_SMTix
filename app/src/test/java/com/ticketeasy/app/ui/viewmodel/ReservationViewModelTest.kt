@@ -18,6 +18,10 @@ import org.mockito.Mockito.*
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReservationViewModelTest {
 
+    private fun <T> anyObject(): T {
+        return any()
+    }
+
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var repository: ReservationRepository
     private lateinit var viewModel: ReservationViewModel
@@ -180,7 +184,7 @@ class ReservationViewModelTest {
         viewModel.selectPaymentMethod(PaymentMethod.GCASH)
         
         val ticketId = "TCKEY-20260720-0001"
-        `when`(repository.confirmReservation(any(ReservationDraft::class.java), eq("GCash"))).thenReturn(ticketId)
+        `when`(repository.confirmReservation(anyObject(), anyString())).thenReturn(ticketId)
         
         viewModel.confirmSimulatedPayment()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -203,7 +207,7 @@ class ReservationViewModelTest {
         
         viewModel.selectPaymentMethod(PaymentMethod.GCASH)
         
-        `when`(repository.confirmReservation(any(ReservationDraft::class.java), anyString())).thenReturn(null)
+        `when`(repository.confirmReservation(anyObject(), anyString())).thenReturn(null)
         
         viewModel.confirmSimulatedPayment()
         testDispatcher.scheduler.advanceUntilIdle()

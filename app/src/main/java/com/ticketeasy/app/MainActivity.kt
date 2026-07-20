@@ -18,7 +18,11 @@ import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
 import com.ticketeasy.app.data.repository.ReservationRepository
+import com.ticketeasy.app.data.repository.OrdersRepository
+import com.ticketeasy.app.data.repository.NotificationsRepository
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
+import com.ticketeasy.app.ui.viewmodel.OrdersViewModel
+import com.ticketeasy.app.ui.viewmodel.NotificationsViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +45,12 @@ class MainActivity : ComponentActivity() {
         val reservationRepository = ReservationRepository(dbHelper, movieRepository)
         val reservationFactory = ReservationViewModel.Factory(reservationRepository)
         
+        val ordersRepository = OrdersRepository(dbHelper)
+        val ordersFactory = OrdersViewModel.Factory(ordersRepository)
+        
+        val notificationsRepository = NotificationsRepository(dbHelper)
+        val notificationsFactory = NotificationsViewModel.Factory(notificationsRepository)
+        
         enableEdgeToEdge()
         setContent {
             val authViewModel: AuthViewModel = viewModel(factory = authFactory)
@@ -48,6 +58,8 @@ class MainActivity : ComponentActivity() {
             val favoritesViewModel: FavoritesViewModel = viewModel(factory = favoritesFactory)
             val movieDetailsViewModel: MovieDetailsViewModel = viewModel(factory = movieDetailsFactory)
             val reservationViewModel: ReservationViewModel = viewModel(factory = reservationFactory)
+            val ordersViewModel: OrdersViewModel = viewModel(factory = ordersFactory)
+            val notificationsViewModel: NotificationsViewModel = viewModel(factory = notificationsFactory)
             
             TicketEasyTheme {
                 TicketEasyNavHost(
@@ -55,7 +67,9 @@ class MainActivity : ComponentActivity() {
                     moviesViewModel = moviesViewModel,
                     favoritesViewModel = favoritesViewModel,
                     movieDetailsViewModel = movieDetailsViewModel,
-                    reservationViewModel = reservationViewModel
+                    reservationViewModel = reservationViewModel,
+                    ordersViewModel = ordersViewModel,
+                    notificationsViewModel = notificationsViewModel
                 )
             }
         }
