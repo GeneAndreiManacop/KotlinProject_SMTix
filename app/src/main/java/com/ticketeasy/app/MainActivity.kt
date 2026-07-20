@@ -6,22 +6,32 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ticketeasy.app.data.repository.AuthRepository
+import com.ticketeasy.app.data.repository.MovieRepository
 import com.ticketeasy.app.navigation.TicketEasyNavHost
 import com.ticketeasy.app.ui.theme.TicketEasyTheme
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
+import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        val repository = AuthRepository(applicationContext)
-        val factory = AuthViewModel.Factory(repository)
+        val authRepository = AuthRepository(applicationContext)
+        val authFactory = AuthViewModel.Factory(authRepository)
+        
+        val movieRepository = MovieRepository()
+        val moviesFactory = MoviesViewModel.Factory(movieRepository)
         
         enableEdgeToEdge()
         setContent {
-            val authViewModel: AuthViewModel = viewModel(factory = factory)
+            val authViewModel: AuthViewModel = viewModel(factory = authFactory)
+            val moviesViewModel: MoviesViewModel = viewModel(factory = moviesFactory)
+            
             TicketEasyTheme {
-                TicketEasyNavHost(authViewModel = authViewModel)
+                TicketEasyNavHost(
+                    authViewModel = authViewModel,
+                    moviesViewModel = moviesViewModel
+                )
             }
         }
     }
