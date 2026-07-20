@@ -23,11 +23,13 @@ import com.ticketeasy.app.ui.screens.OrdersScreen
 import com.ticketeasy.app.ui.screens.ProfileScreen
 import com.ticketeasy.app.ui.screens.SignUpScreen
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
+import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
 fun TicketEasyNavHost(
     navController: NavHostController = rememberNavController(),
-    authViewModel: AuthViewModel
+    authViewModel: AuthViewModel,
+    moviesViewModel: MoviesViewModel
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -79,6 +81,8 @@ fun TicketEasyNavHost(
                 ) { paddingValues ->
                     HomeScreen(
                         paddingValues = paddingValues,
+                        authViewModel = authViewModel,
+                        moviesViewModel = moviesViewModel,
                         onViewMoreMovies = { navController.navigate(Screen.Movies.route) }
                     )
                 }
@@ -90,7 +94,10 @@ fun TicketEasyNavHost(
                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onNavigate = { route -> navigateTopLevel(navController, route) }
                 ) { paddingValues ->
-                    MoviesScreen(paddingValues = paddingValues)
+                    MoviesScreen(
+                        paddingValues = paddingValues,
+                        viewModel = moviesViewModel
+                    )
                 }
             }
             composable(Screen.Orders.route) {
