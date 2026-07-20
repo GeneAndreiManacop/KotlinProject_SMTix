@@ -82,6 +82,14 @@ fun MovieCard(
                     maxLines = 1
                 )
                 
+                if (movie.rated != "Not Rated" || movie.runtime != "Runtime unavailable") {
+                    Text(
+                        text = "${movie.rated} • ${movie.runtime}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(4.dp))
                 
                 Text(

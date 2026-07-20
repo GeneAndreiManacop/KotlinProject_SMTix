@@ -32,7 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ticketeasy.app.data.model.MovieStatus
+import com.ticketeasy.app.ui.components.EnrichmentLoading
+import com.ticketeasy.app.ui.components.EnrichmentWarning
 import com.ticketeasy.app.ui.components.MovieCard
+import com.ticketeasy.app.ui.viewmodel.EnrichmentStatus
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
@@ -49,11 +52,22 @@ fun MoviesScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        if (state.enrichmentStatus == EnrichmentStatus.LOADING) {
+            EnrichmentLoading()
+        }
         
-        Row(
+        state.apiMessage?.let { message ->
+            EnrichmentWarning(
+                message = message,
+                onRetry = { viewModel.retryEnrichment() }
+            )
+        }
+
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -139,4 +153,5 @@ fun MoviesScreen(
             }
         }
     }
+}
 }

@@ -26,9 +26,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ticketeasy.app.data.model.MovieStatus
 import com.ticketeasy.app.ui.components.AppImagePlaceholder
+import com.ticketeasy.app.ui.components.EnrichmentLoading
+import com.ticketeasy.app.ui.components.EnrichmentWarning
 import com.ticketeasy.app.ui.components.MovieCard
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
+import com.ticketeasy.app.ui.viewmodel.EnrichmentStatus
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
@@ -48,13 +51,24 @@ fun HomeScreen(
             .fillMaxSize()
             .padding(paddingValues)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
-        Text(
-            text = "Hello, $firstName!",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
+        if (moviesState.enrichmentStatus == EnrichmentStatus.LOADING) {
+            EnrichmentLoading()
+        }
+        
+        moviesState.apiMessage?.let { message ->
+            EnrichmentWarning(
+                message = message,
+                onRetry = { moviesViewModel.retryEnrichment() }
+            )
+        }
+
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Hello, $firstName!",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -127,6 +141,7 @@ fun HomeScreen(
             }
         }
     }
+}
 }
 
 @Composable

@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ticketeasy.app.data.repository.AuthRepository
 import com.ticketeasy.app.data.repository.MovieRepository
+import com.ticketeasy.app.data.remote.OmdbService
+import com.ticketeasy.app.data.remote.VolleyOmdbService
 import com.ticketeasy.app.navigation.TicketEasyNavHost
 import com.ticketeasy.app.ui.theme.TicketEasyTheme
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
@@ -19,8 +21,9 @@ class MainActivity : ComponentActivity() {
         val authRepository = AuthRepository(applicationContext)
         val authFactory = AuthViewModel.Factory(authRepository)
         
-        val movieRepository = MovieRepository()
-        val moviesFactory = MoviesViewModel.Factory(movieRepository)
+        val omdbService: OmdbService = VolleyOmdbService(applicationContext)
+        val movieRepository = MovieRepository(omdbService)
+        val moviesFactory = MoviesViewModel.Factory(movieRepository, omdbService)
         
         enableEdgeToEdge()
         setContent {
