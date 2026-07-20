@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+.artifacts/
+.idea/.name
+.idea/appInsightsSettings.xml
+.idea/deviceManager.xml
+.idea/markdown.xml
+.idea/studiobot.xml
+*.pdf

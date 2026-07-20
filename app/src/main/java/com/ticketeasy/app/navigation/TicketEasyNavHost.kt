@@ -1,0 +1,155 @@
+package com.ticketeasy.app.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.ticketeasy.app.ui.components.AuthenticatedShell
+import com.ticketeasy.app.ui.screens.HomeScreen
+import com.ticketeasy.app.ui.screens.LoginScreen
+import com.ticketeasy.app.ui.screens.MoviesScreen
+import com.ticketeasy.app.ui.screens.NotificationsScreen
+import com.ticketeasy.app.ui.screens.OrdersScreen
+import com.ticketeasy.app.ui.screens.ProfileScreen
+import com.ticketeasy.app.ui.screens.SignUpScreen
+import com.ticketeasy.app.ui.viewmodel.AuthViewModel
+
+@Composable
+fun TicketEasyNavHost(
+    navController: NavHostController = rememberNavController(),
+    authViewModel: AuthViewModel
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
+
+    if (sessionState.isChecking) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+    } else {
+        NavHost(
+            navController = navController,
+            startDestination = if (sessionState.isLoggedIn) Screen.Home.route else Screen.Login.route
+        ) {
+            composable(Screen.Login.route) {
+                LoginScreen(
+                    viewModel = authViewModel,
+                    onLoginSuccess = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onSignUpClick = { 
+                        authViewModel.resetSignUpState()
+                        navController.navigate(Screen.SignUp.route) 
+                    }
+                )
+            }
+            composable(Screen.SignUp.route) {
+                SignUpScreen(
+                    viewModel = authViewModel,
+                    onSignUpSuccess = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onLoginClick = { 
+                        authViewModel.resetLoginState()
+                        navController.popBackStack() 
+                    }
+                )
+            }
+            composable(Screen.Home.route) {
+                AuthenticatedShell(
+                    title = "TicketEasy",
+                    currentRoute = currentRoute,
+                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                    onNavigate = { route -> navigateTopLevel(navController, route) }
+                ) { paddingValues ->
+                    HomeScreen(
+                        paddingValues = paddingValues,
+                        onViewMoreMovies = { navController.navigate(Screen.Movies.route) }
+                    )
+                }
+            }
+            composable(Screen.Movies.route) {
+                AuthenticatedShell(
+                    title = "Movies",
+                    currentRoute = currentRoute,
+                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                    onNavigate = { route -> navigateTopLevel(navController, route) }
+                ) { paddingValues ->
+                    MoviesScreen(paddingValues = paddingValues)
+                }
+            }
+            composable(Screen.Orders.route) {
+                AuthenticatedShell(
+                    title = "My Orders",
+                    currentRoute = currentRoute,
+                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                    onNavigate = { route -> navigateTopLevel(navController, route) }
+                ) { paddingValues ->
+                    OrdersScreen(
+                        paddingValues = paddingValues,
+                        onBrowseMovies = { navController.navigate(Screen.Movies.route) }
+                    )
+                }
+            }
+            composable(Screen.Profile.route) {
+                AuthenticatedShell(
+                    title = "Profile",
+                    currentRoute = currentRoute,
+                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                    onNavigate = { route -> navigateTopLevel(navController, route) }
+                ) { paddingValues ->
+                    ProfileScreen(
+                        paddingValues = paddingValues,
+                        viewModel = authViewModel,
+                        onLogout = {
+                            authViewModel.logout()
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+            }
+            composable(Screen.Notifications.route) {
+                NotificationsScreen(onBack = { navController.popBackStack() })
+            }
+        }
+    }
+    
+    // Check if user is logged out externally or session is cleared
+    LaunchedEffect(sessionState.isLoggedIn) {
+        if (!sessionState.isLoggedIn && !sessionState.isChecking && 
+            currentRoute != Screen.Login.route && currentRoute != Screen.SignUp.route) {
+            navController.navigate(Screen.Login.route) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
+}
+
+private fun navigateTopLevel(navController: NavHostController, route: String) {
+    if (route != navController.currentDestination?.route) {
+        navController.navigate(route) {
+            popUpTo(Screen.Home.route) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+}
