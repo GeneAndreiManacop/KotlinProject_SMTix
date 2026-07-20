@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import com.ticketeasy.app.ui.components.MovieCard
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.EnrichmentStatus
+import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
@@ -39,12 +41,21 @@ fun HomeScreen(
     paddingValues: PaddingValues,
     authViewModel: AuthViewModel,
     moviesViewModel: MoviesViewModel,
+    favoritesViewModel: FavoritesViewModel,
     onViewMoreMovies: () -> Unit
 ) {
     val authState by authViewModel.profileState.collectAsStateWithLifecycle()
     val moviesState by moviesViewModel.uiState.collectAsStateWithLifecycle()
+    val favoritesState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
 
     val firstName = authState.user?.fullName?.trim()?.split(" ")?.firstOrNull() ?: "Moviegoer"
+    val userId = authState.user?.id ?: -1L
+
+    LaunchedEffect(userId) {
+        if (userId != -1L) {
+            favoritesViewModel.loadFavorites(userId)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -97,6 +108,10 @@ fun HomeScreen(
                 items(nowShowing) { movie ->
                     MovieCard(
                         movie = movie,
+                        isFavorite = favoritesState.favoriteKeys.contains(movie.movieKey),
+                        onFavoriteToggle = { 
+                            if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie) 
+                        },
                         modifier = Modifier.width(280.dp)
                     )
                 }
@@ -124,6 +139,10 @@ fun HomeScreen(
                     rowMovies.forEach { movie ->
                         MovieCard(
                             movie = movie,
+                            isFavorite = favoritesState.favoriteKeys.contains(movie.movieKey),
+                            onFavoriteToggle = { 
+                                if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie) 
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }

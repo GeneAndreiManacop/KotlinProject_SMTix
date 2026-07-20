@@ -45,7 +45,8 @@ import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 fun ProfileScreen(
     paddingValues: PaddingValues,
     viewModel: AuthViewModel,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onNavigateToFavorites: () -> Unit
 ) {
     val state by viewModel.profileState.collectAsStateWithLifecycle()
     var darkMode by remember { mutableStateOf(false) }
@@ -98,7 +99,7 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             ProfileItem(icon = Icons.Default.Edit, label = "Edit Profile", onClick = {})
-            ProfileItem(icon = Icons.Default.Favorite, label = "Favorite Movies", onClick = {})
+            ProfileItem(icon = Icons.Default.Favorite, label = "Favorite Movies", onClick = onNavigateToFavorites)
             
             ProfileItem(
                 icon = Icons.Default.Settings,

@@ -35,16 +35,23 @@ import com.ticketeasy.app.data.model.MovieStatus
 import com.ticketeasy.app.ui.components.EnrichmentLoading
 import com.ticketeasy.app.ui.components.EnrichmentWarning
 import com.ticketeasy.app.ui.components.MovieCard
+import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.EnrichmentStatus
+import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
 fun MoviesScreen(
     paddingValues: PaddingValues,
-    viewModel: MoviesViewModel
+    moviesViewModel: MoviesViewModel,
+    favoritesViewModel: FavoritesViewModel,
+    authViewModel: AuthViewModel
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by moviesViewModel.uiState.collectAsStateWithLifecycle()
+    val favoritesState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
+    val authState by authViewModel.profileState.collectAsStateWithLifecycle()
     
+    val userId = authState.user?.id ?: -1L
     val allStatuses = MovieStatus.values()
     val allGenres = state.movies.flatMap { it.genres }.distinct().sorted()
 
@@ -60,7 +67,7 @@ fun MoviesScreen(
         state.apiMessage?.let { message ->
             EnrichmentWarning(
                 message = message,
-                onRetry = { viewModel.retryEnrichment() }
+                onRetry = { moviesViewModel.retryEnrichment() }
             )
         }
 
@@ -73,7 +80,7 @@ fun MoviesScreen(
         ) {
             OutlinedTextField(
                 value = state.searchQuery,
-                onValueChange = { viewModel.onSearchQueryChange(it) },
+                onValueChange = { moviesViewModel.onSearchQueryChange(it) },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Search movies...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -92,7 +99,7 @@ fun MoviesScreen(
             items(allStatuses) { status ->
                 FilterChip(
                     selected = state.selectedStatuses.contains(status),
-                    onClick = { viewModel.toggleStatusFilter(status) },
+                    onClick = { moviesViewModel.toggleStatusFilter(status) },
                     label = { Text(status.label) }
                 )
             }
@@ -106,7 +113,7 @@ fun MoviesScreen(
             items(allGenres) { genre ->
                 FilterChip(
                     selected = state.selectedGenres.contains(genre),
-                    onClick = { viewModel.toggleGenreFilter(genre) },
+                    onClick = { moviesViewModel.toggleGenreFilter(genre) },
                     label = { Text(genre) }
                 )
             }
@@ -124,7 +131,7 @@ fun MoviesScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
-                TextButton(onClick = { viewModel.clearFilters() }) {
+                TextButton(onClick = { moviesViewModel.clearFilters() }) {
                     Text("Clear All")
                 }
             }
@@ -148,7 +155,13 @@ fun MoviesScreen(
                 contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
             ) {
                 items(state.filteredMovies) { movie ->
-                    MovieCard(movie = movie)
+                    MovieCard(
+                        movie = movie,
+                        isFavorite = favoritesState.favoriteKeys.contains(movie.movieKey),
+                        onFavoriteToggle = {
+                            if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie)
+                        }
+                    )
                 }
             }
         }

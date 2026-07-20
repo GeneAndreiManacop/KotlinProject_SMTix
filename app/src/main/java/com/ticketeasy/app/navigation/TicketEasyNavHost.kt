@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ticketeasy.app.ui.components.AuthenticatedShell
+import com.ticketeasy.app.ui.screens.FavoriteMoviesScreen
 import com.ticketeasy.app.ui.screens.HomeScreen
 import com.ticketeasy.app.ui.screens.LoginScreen
 import com.ticketeasy.app.ui.screens.MoviesScreen
@@ -23,13 +24,15 @@ import com.ticketeasy.app.ui.screens.OrdersScreen
 import com.ticketeasy.app.ui.screens.ProfileScreen
 import com.ticketeasy.app.ui.screens.SignUpScreen
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
+import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
 fun TicketEasyNavHost(
     navController: NavHostController = rememberNavController(),
     authViewModel: AuthViewModel,
-    moviesViewModel: MoviesViewModel
+    moviesViewModel: MoviesViewModel,
+    favoritesViewModel: FavoritesViewModel
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -83,6 +86,7 @@ fun TicketEasyNavHost(
                         paddingValues = paddingValues,
                         authViewModel = authViewModel,
                         moviesViewModel = moviesViewModel,
+                        favoritesViewModel = favoritesViewModel,
                         onViewMoreMovies = { navController.navigate(Screen.Movies.route) }
                     )
                 }
@@ -96,7 +100,9 @@ fun TicketEasyNavHost(
                 ) { paddingValues ->
                     MoviesScreen(
                         paddingValues = paddingValues,
-                        viewModel = moviesViewModel
+                        moviesViewModel = moviesViewModel,
+                        favoritesViewModel = favoritesViewModel,
+                        authViewModel = authViewModel
                     )
                 }
             }
@@ -125,15 +131,32 @@ fun TicketEasyNavHost(
                         viewModel = authViewModel,
                         onLogout = {
                             authViewModel.logout()
+                            favoritesViewModel.clearState()
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }
-                        }
+                        },
+                        onNavigateToFavorites = { navController.navigate(Screen.Favorites.route) }
                     )
                 }
             }
             composable(Screen.Notifications.route) {
                 NotificationsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screen.Favorites.route) {
+                FavoriteMoviesScreen(
+                    onBack = { navController.popBackStack() },
+                    onBrowseMovies = {
+                        navController.navigate(Screen.Movies.route) {
+                            popUpTo(Screen.Home.route)
+                        }
+                    },
+                    onMovieClick = { movieKey ->
+                        // Future: navController.navigate("movie/$movieKey")
+                    },
+                    favoritesViewModel = favoritesViewModel,
+                    authViewModel = authViewModel
+                )
             }
         }
     }
@@ -142,6 +165,7 @@ fun TicketEasyNavHost(
     LaunchedEffect(sessionState.isLoggedIn) {
         if (!sessionState.isLoggedIn && !sessionState.isChecking && 
             currentRoute != Screen.Login.route && currentRoute != Screen.SignUp.route) {
+            favoritesViewModel.clearState()
             navController.navigate(Screen.Login.route) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }

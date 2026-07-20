@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.ticketeasy.app.data.model.FavoriteRecord
 import com.ticketeasy.app.data.model.User
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -13,7 +14,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
     companion object {
         private const val DATABASE_NAME = "ticketeasy.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
 
         private const val TABLE_USERS = "users"
         private const val COLUMN_ID = "id"
@@ -24,6 +25,13 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         private const val COLUMN_PASSWORD_HASH = "password_hash"
         private const val COLUMN_PASSWORD_SALT = "password_salt"
         private const val COLUMN_CREATED_AT = "created_at"
+
+        private const val TABLE_FAVORITES = "favorites"
+        private const val COLUMN_FAV_ID = "id"
+        private const val COLUMN_FAV_USER_ID = "user_id"
+        private const val COLUMN_FAV_MOVIE_KEY = "movie_key"
+        private const val COLUMN_FAV_MOVIE_TITLE = "movie_title"
+        private const val COLUMN_FAV_SAVED_AT = "saved_at"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -40,13 +48,28 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
             )
         """.trimIndent()
         db.execSQL(createUsersTable)
+
+        createFavoritesTable(db)
+    }
+
+    private fun createFavoritesTable(db: SQLiteDatabase) {
+        val createFavoritesTable = """
+            CREATE TABLE $TABLE_FAVORITES (
+                $COLUMN_FAV_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COLUMN_FAV_USER_ID INTEGER NOT NULL,
+                $COLUMN_FAV_MOVIE_KEY TEXT NOT NULL,
+                $COLUMN_FAV_MOVIE_TITLE TEXT NOT NULL,
+                $COLUMN_FAV_SAVED_AT TEXT NOT NULL,
+                UNIQUE($COLUMN_FAV_USER_ID, $COLUMN_FAV_MOVIE_KEY)
+            )
+        """.trimIndent()
+        db.execSQL(createFavoritesTable)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Implementation for future versions:
-        // if (oldVersion < 2) { 
-        //    db.execSQL("ALTER TABLE ...")
-        // }
+        if (oldVersion < 2) {
+            createFavoritesTable(db)
+        }
     }
 
     fun insertUser(
@@ -150,5 +173,95 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
     private fun getCurrentTimestamp(): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
         return sdf.format(Date())
+    }
+
+    // --- Favorite Operations ---
+
+    fun insertFavorite(userId: Long, movieKey: String, movieTitle: String): Long {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_FAV_USER_ID, userId)
+            put(COLUMN_FAV_MOVIE_KEY, movieKey)
+            put(COLUMN_FAV_MOVIE_TITLE, movieTitle)
+            put(COLUMN_FAV_SAVED_AT, getCurrentTimestamp())
+        }
+        return db.insertWithOnConflict(TABLE_FAVORITES, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun deleteFavorite(userId: Long, movieKey: String): Int {
+        val db = writableDatabase
+        return db.delete(
+            TABLE_FAVORITES,
+            "$COLUMN_FAV_USER_ID = ? AND $COLUMN_FAV_MOVIE_KEY = ?",
+            arrayOf(userId.toString(), movieKey)
+        )
+    }
+
+    fun isFavorite(userId: Long, movieKey: String): Boolean {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_FAVORITES,
+            arrayOf(COLUMN_FAV_ID),
+            "$COLUMN_FAV_USER_ID = ? AND $COLUMN_FAV_MOVIE_KEY = ?",
+            arrayOf(userId.toString(), movieKey),
+            null,
+            null,
+            null
+        )
+        val exists = cursor != null && cursor.count > 0
+        cursor?.close()
+        return exists
+    }
+
+    fun getFavoriteKeysForUser(userId: Long): List<String> {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_FAVORITES,
+            arrayOf(COLUMN_FAV_MOVIE_KEY),
+            "$COLUMN_FAV_USER_ID = ?",
+            arrayOf(userId.toString()),
+            null,
+            null,
+            null
+        )
+
+        val keys = mutableListOf<String>()
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                keys.add(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FAV_MOVIE_KEY)))
+            } while (cursor.moveToNext())
+        }
+        cursor?.close()
+        return keys
+    }
+
+    fun getFavoritesForUser(userId: Long): List<FavoriteRecord> {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_FAVORITES,
+            null,
+            "$COLUMN_FAV_USER_ID = ?",
+            arrayOf(userId.toString()),
+            null,
+            null,
+            "$COLUMN_FAV_SAVED_AT DESC"
+        )
+
+        val favorites = mutableListOf<FavoriteRecord>()
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                favorites.add(
+                    FavoriteRecord(
+                        id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_FAV_ID)),
+                        userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_FAV_USER_ID)),
+                        movieKey = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FAV_MOVIE_KEY)),
+                        movieTitle = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FAV_MOVIE_TITLE)),
+                        savedAt = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FAV_SAVED_AT))
+                    )
+                )
+            } while (cursor.moveToNext())
+        }
+        cursor?.close()
+        return favorites
     }
 }

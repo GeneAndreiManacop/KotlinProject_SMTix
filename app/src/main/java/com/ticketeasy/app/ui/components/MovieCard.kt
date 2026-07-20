@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,9 +28,13 @@ import com.ticketeasy.app.data.model.Movie
 @Composable
 fun MovieCard(
     movie: Movie,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFavorite: Boolean = false,
+    onFavoriteToggle: () -> Unit = {},
+    onClick: () -> Unit = {}
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier
             .padding(8.dp)
             .fillMaxWidth(),
@@ -66,10 +71,10 @@ fun MovieCard(
                         modifier = Modifier.weight(1f),
                         maxLines = 1
                     )
-                    IconButton(onClick = { /* UI Only */ }) {
+                    IconButton(onClick = onFavoriteToggle) {
                         Icon(
-                            imageVector = Icons.Default.FavoriteBorder,
-                            contentDescription = "Favorite",
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove ${movie.title} from favorites" else "Add ${movie.title} to favorites",
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
