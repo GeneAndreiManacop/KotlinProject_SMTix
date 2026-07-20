@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ticketeasy.app.data.model.Movie
+import com.ticketeasy.app.data.model.PaymentMethod
 import com.ticketeasy.app.data.model.ReservationDraft
 import com.ticketeasy.app.data.model.Seat
 import com.ticketeasy.app.data.model.SeatState
 import com.ticketeasy.app.data.model.Showtime
+import com.ticketeasy.app.data.model.TicketReservation
 import com.ticketeasy.app.data.repository.ReservationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,10 @@ data class ReservationUiState(
     val maxSeats: Int = 6,
     val error: String? = null,
     val draft: ReservationDraft? = null,
+    val selectedPaymentMethod: PaymentMethod? = null,
+    val isConfirming: Boolean = false,
+    val confirmedTicketId: String? = null,
+    val ticketReservation: TicketReservation? = null,
     val infoMessage: String? = null
 ) {
     val selectedCount: Int = selectedSeats.size
@@ -148,7 +154,51 @@ class ReservationViewModel(
     }
 
     fun clearDraft() {
-        _uiState.update { it.copy(draft = null) }
+        _uiState.update { it.copy(draft = null, selectedPaymentMethod = null, confirmedTicketId = null, ticketReservation = null) }
+    }
+
+    fun selectPaymentMethod(method: PaymentMethod) {
+        _uiState.update { it.copy(selectedPaymentMethod = method) }
+    }
+
+    fun confirmSimulatedPayment() {
+        val state = _uiState.value
+        val draft = state.draft ?: return
+        val method = state.selectedPaymentMethod ?: return
+
+        if (state.isConfirming) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isConfirming = true, error = null) }
+            
+            val ticketId = repository.confirmReservation(draft, method.label)
+            
+            if (ticketId != null) {
+                _uiState.update { it.copy(
+                    isConfirming = false,
+                    confirmedTicketId = ticketId,
+                    selectedSeats = emptySet(),
+                    infoMessage = null
+                ) }
+            } else {
+                _uiState.update { it.copy(
+                    isConfirming = false,
+                    error = "Payment failed. One or more seats may have been taken. Please try again."
+                ) }
+            }
+        }
+    }
+
+    fun loadTicketDetails(ticketId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            val reservation = repository.getReservationByTicketId(ticketId)
+            if (reservation != null) {
+                _uiState.update { it.copy(isLoading = false, ticketReservation = reservation) }
+            } else {
+                _uiState.update { it.copy(isLoading = false, error = "Ticket not found.") }
+            }
+        }
     }
 
     class Factory(private val repository: ReservationRepository) : ViewModelProvider.Factory {

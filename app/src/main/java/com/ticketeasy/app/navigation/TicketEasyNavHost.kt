@@ -24,11 +24,13 @@ import com.ticketeasy.app.ui.screens.MovieDetailsScreen
 import com.ticketeasy.app.ui.screens.MoviesScreen
 import com.ticketeasy.app.ui.screens.NotificationsScreen
 import com.ticketeasy.app.ui.screens.OrdersScreen
-import com.ticketeasy.app.ui.screens.PaymentPlaceholderScreen
+import com.ticketeasy.app.ui.screens.PaymentScreen
+import com.ticketeasy.app.ui.screens.PaymentSuccessScreen
 import com.ticketeasy.app.ui.screens.ProfileScreen
 import com.ticketeasy.app.ui.screens.ReservationScreen
 import com.ticketeasy.app.ui.screens.ReservationSummaryScreen
 import com.ticketeasy.app.ui.screens.SignUpScreen
+import com.ticketeasy.app.ui.screens.TicketDetailsScreen
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
@@ -227,8 +229,47 @@ fun TicketEasyNavHost(
                 )
             }
             composable(Screen.Payment.route) {
-                PaymentPlaceholderScreen(
-                    onBack = { navController.popBackStack() }
+                PaymentScreen(
+                    onBack = { navController.popBackStack() },
+                    onPaymentSuccess = { ticketId ->
+                        navController.navigate(Screen.PaymentSuccess.createRoute(ticketId)) {
+                            popUpTo(Screen.Reservation.route) { inclusive = true }
+                        }
+                    },
+                    viewModel = reservationViewModel
+                )
+            }
+            composable(
+                route = Screen.PaymentSuccess.route,
+                arguments = listOf(navArgument("ticketId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val ticketId = backStackEntry.arguments?.getString("ticketId") ?: ""
+                PaymentSuccessScreen(
+                    ticketId = ticketId,
+                    onViewTicket = { id ->
+                        navController.navigate(Screen.TicketDetails.createRoute(id)) {
+                            popUpTo(Screen.PaymentSuccess.route) { inclusive = true }
+                        }
+                    },
+                    onGoToOrders = {
+                        navController.navigate(Screen.Orders.route) {
+                            popUpTo(Screen.Home.route)
+                        }
+                    }
+                )
+            }
+            composable(
+                route = Screen.TicketDetails.route,
+                arguments = listOf(navArgument("ticketId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val ticketId = backStackEntry.arguments?.getString("ticketId") ?: ""
+                TicketDetailsScreen(
+                    ticketId = ticketId,
+                    onBack = { 
+                        reservationViewModel.clearDraft()
+                        navController.popBackStack() 
+                    },
+                    viewModel = reservationViewModel
                 )
             }
         }

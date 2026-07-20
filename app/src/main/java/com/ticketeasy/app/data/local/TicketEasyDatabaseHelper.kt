@@ -14,7 +14,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
     companion object {
         private const val DATABASE_NAME = "ticketeasy.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
 
         private const val TABLE_USERS = "users"
         private const val COLUMN_ID = "id"
@@ -48,6 +48,15 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         private const val COLUMN_RES_PAYMENT_METHOD = "payment_method"
         private const val COLUMN_RES_STATUS = "status"
         private const val COLUMN_RES_CREATED_AT = "created_at"
+
+        private const val TABLE_NOTIFICATIONS = "notifications"
+        private const val COLUMN_NOTIF_ID = "id"
+        private const val COLUMN_NOTIF_USER_ID = "user_id"
+        private const val COLUMN_NOTIF_TITLE = "title"
+        private const val COLUMN_NOTIF_MESSAGE = "message"
+        private const val COLUMN_NOTIF_TICKET_ID = "ticket_id"
+        private const val COLUMN_NOTIF_IS_READ = "is_read"
+        private const val COLUMN_NOTIF_CREATED_AT = "created_at"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -67,6 +76,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
         createFavoritesTable(db)
         createReservationsTable(db)
+        createNotificationsTable(db)
     }
 
     private fun createFavoritesTable(db: SQLiteDatabase) {
@@ -112,6 +122,24 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         if (oldVersion < 3) {
             createReservationsTable(db)
         }
+        if (oldVersion < 4) {
+            createNotificationsTable(db)
+        }
+    }
+
+    private fun createNotificationsTable(db: SQLiteDatabase) {
+        val createNotificationsTable = """
+            CREATE TABLE IF NOT EXISTS $TABLE_NOTIFICATIONS (
+                $COLUMN_NOTIF_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COLUMN_NOTIF_USER_ID INTEGER NOT NULL,
+                $COLUMN_NOTIF_TITLE TEXT NOT NULL,
+                $COLUMN_NOTIF_MESSAGE TEXT NOT NULL,
+                $COLUMN_NOTIF_TICKET_ID TEXT,
+                $COLUMN_NOTIF_IS_READ INTEGER NOT NULL DEFAULT 0,
+                $COLUMN_NOTIF_CREATED_AT TEXT NOT NULL
+            )
+        """.trimIndent()
+        db.execSQL(createNotificationsTable)
     }
 
     fun insertUser(
@@ -328,5 +356,111 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         }
         cursor?.close()
         return allSeats
+    }
+
+    fun isTicketIdExists(ticketId: String): Boolean {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_RESERVATIONS,
+            arrayOf(COLUMN_RES_ID),
+            "$COLUMN_RES_TICKET_ID = ?",
+            arrayOf(ticketId),
+            null,
+            null,
+            null
+        )
+        val exists = cursor != null && cursor.count > 0
+        cursor?.close()
+        return exists
+    }
+
+    fun saveConfirmedReservation(
+        ticketId: String,
+        userId: Long,
+        movieKey: String,
+        movieTitle: String,
+        cinemaNumber: Int,
+        showDate: String,
+        showTime: String,
+        selectedSeats: String,
+        pricePerSeat: Double,
+        totalAmount: Double,
+        paymentMethod: String,
+        status: String = "CONFIRMED"
+    ): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            val resValues = ContentValues().apply {
+                put(COLUMN_RES_TICKET_ID, ticketId)
+                put(COLUMN_RES_USER_ID, userId)
+                put(COLUMN_RES_MOVIE_KEY, movieKey)
+                put(COLUMN_RES_MOVIE_TITLE, movieTitle)
+                put(COLUMN_RES_CINEMA_NUMBER, cinemaNumber)
+                put(COLUMN_RES_SHOW_DATE, showDate)
+                put(COLUMN_RES_SHOW_TIME, showTime)
+                put(COLUMN_RES_SELECTED_SEATS, selectedSeats)
+                put(COLUMN_RES_PRICE_PER_SEAT, pricePerSeat)
+                put(COLUMN_RES_TOTAL_AMOUNT, totalAmount)
+                put(COLUMN_RES_PAYMENT_METHOD, paymentMethod)
+                put(COLUMN_RES_STATUS, status)
+                put(COLUMN_RES_CREATED_AT, getCurrentTimestamp())
+            }
+            val resId = db.insert(TABLE_RESERVATIONS, null, resValues)
+            if (resId == -1L) throw Exception("Failed to insert reservation")
+
+            val notifValues = ContentValues().apply {
+                put(COLUMN_NOTIF_USER_ID, userId)
+                put(COLUMN_NOTIF_TITLE, "Reservation Confirmed")
+                put(COLUMN_NOTIF_MESSAGE, "Your booking for $movieTitle is confirmed. Ticket ID: $ticketId")
+                put(COLUMN_NOTIF_TICKET_ID, ticketId)
+                put(COLUMN_NOTIF_IS_READ, 0)
+                put(COLUMN_NOTIF_CREATED_AT, getCurrentTimestamp())
+            }
+            val notifId = db.insert(TABLE_NOTIFICATIONS, null, notifValues)
+            if (notifId == -1L) throw Exception("Failed to insert notification")
+
+            db.setTransactionSuccessful()
+            true
+        } catch (e: Exception) {
+            false
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getReservationByTicketId(ticketId: String): com.ticketeasy.app.data.model.TicketReservation? {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_RESERVATIONS,
+            null,
+            "$COLUMN_RES_TICKET_ID = ?",
+            arrayOf(ticketId),
+            null,
+            null,
+            null
+        )
+
+        var reservation: com.ticketeasy.app.data.model.TicketReservation? = null
+        if (cursor != null && cursor.moveToFirst()) {
+            reservation = com.ticketeasy.app.data.model.TicketReservation(
+                id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_ID)),
+                ticketId = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_TICKET_ID)),
+                userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_USER_ID)),
+                movieKey = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_MOVIE_KEY)),
+                movieTitle = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_MOVIE_TITLE)),
+                cinemaNumber = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RES_CINEMA_NUMBER)),
+                showDate = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SHOW_DATE)),
+                showTime = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SHOW_TIME)),
+                selectedSeats = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SELECTED_SEATS)).split(","),
+                pricePerSeat = cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_RES_PRICE_PER_SEAT)),
+                totalAmount = cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_RES_TOTAL_AMOUNT)),
+                paymentMethod = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_PAYMENT_METHOD)),
+                status = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_STATUS)),
+                createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_CREATED_AT))
+            )
+        }
+        cursor?.close()
+        return reservation
     }
 }

@@ -2,6 +2,8 @@ package com.ticketeasy.app.ui.viewmodel
 
 import com.ticketeasy.app.data.model.Movie
 import com.ticketeasy.app.data.model.MovieStatus
+import com.ticketeasy.app.data.model.PaymentMethod
+import com.ticketeasy.app.data.model.ReservationDraft
 import com.ticketeasy.app.data.model.Showtime
 import com.ticketeasy.app.data.repository.ReservationRepository
 import kotlinx.coroutines.Dispatchers
@@ -163,5 +165,66 @@ class ReservationViewModelTest {
         assertNotNull(draft)
         assertEquals(listOf("A1"), draft?.selectedSeats)
         assertEquals(350.0, draft?.totalAmount ?: 0.0, 0.0)
+    }
+
+    @Test
+    fun `confirmSimulatedPayment success updates confirmedTicketId`() = runTest {
+        `when`(repository.getMovieByKey("moana")).thenReturn(testMovie)
+        `when`(repository.getShowtimeById(testMovie, "s1")).thenReturn(testMovie.schedules.first())
+        `when`(repository.getReservedSeats(anyString(), anyInt(), anyString(), anyString())).thenReturn(emptyList())
+
+        viewModel.loadReservationData("moana", "s1", 1L)
+        viewModel.toggleSeatSelection("A1")
+        viewModel.prepareSummary(1L)
+        
+        viewModel.selectPaymentMethod(PaymentMethod.GCASH)
+        
+        val ticketId = "TCKEY-20260720-0001"
+        `when`(repository.confirmReservation(any(ReservationDraft::class.java), eq("GCash"))).thenReturn(ticketId)
+        
+        viewModel.confirmSimulatedPayment()
+        testDispatcher.scheduler.advanceUntilIdle()
+        
+        val state = viewModel.uiState.value
+        assertEquals(ticketId, state.confirmedTicketId)
+        assertTrue(state.selectedSeats.isEmpty())
+        assertFalse(state.isConfirming)
+    }
+
+    @Test
+    fun `confirmSimulatedPayment failure sets error`() = runTest {
+        `when`(repository.getMovieByKey("moana")).thenReturn(testMovie)
+        `when`(repository.getShowtimeById(testMovie, "s1")).thenReturn(testMovie.schedules.first())
+        `when`(repository.getReservedSeats(anyString(), anyInt(), anyString(), anyString())).thenReturn(emptyList())
+
+        viewModel.loadReservationData("moana", "s1", 1L)
+        viewModel.toggleSeatSelection("A1")
+        viewModel.prepareSummary(1L)
+        
+        viewModel.selectPaymentMethod(PaymentMethod.GCASH)
+        
+        `when`(repository.confirmReservation(any(ReservationDraft::class.java), anyString())).thenReturn(null)
+        
+        viewModel.confirmSimulatedPayment()
+        testDispatcher.scheduler.advanceUntilIdle()
+        
+        val state = viewModel.uiState.value
+        assertNull(state.confirmedTicketId)
+        assertNotNull(state.error)
+        assertFalse(state.isConfirming)
+    }
+
+    @Test
+    fun `loadTicketDetails success updates state`() = runTest {
+        val ticketId = "TCKEY-1"
+        val reservation = mock(com.ticketeasy.app.data.model.TicketReservation::class.java)
+        `when`(repository.getReservationByTicketId(ticketId)).thenReturn(reservation)
+        
+        viewModel.loadTicketDetails(ticketId)
+        testDispatcher.scheduler.advanceUntilIdle()
+        
+        val state = viewModel.uiState.value
+        assertEquals(reservation, state.ticketReservation)
+        assertNull(state.error)
     }
 }

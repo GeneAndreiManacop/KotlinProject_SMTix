@@ -25,4 +25,31 @@ class DatabaseMigrationTest {
         
         db.close()
     }
+
+    @Test
+    fun testReservationInsertionAndNotificationTable() {
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val dbHelper = TicketEasyDatabaseHelper(appContext)
+        
+        val success = dbHelper.saveConfirmedReservation(
+            ticketId = "TCKEY-MIGRATE-0001",
+            userId = 1L,
+            movieKey = "moana",
+            movieTitle = "Moana",
+            cinemaNumber = 1,
+            showDate = "2026-07-20",
+            showTime = "13:00",
+            selectedSeats = "A1,A2",
+            pricePerSeat = 350.0,
+            totalAmount = 700.0,
+            paymentMethod = "GCash"
+        )
+        
+        assertTrue(success)
+        
+        val reservation = dbHelper.getReservationByTicketId("TCKEY-MIGRATE-0001")
+        assertNotNull(reservation)
+        assertEquals("Moana", reservation?.movieTitle)
+        assertEquals(listOf("A1", "A2"), reservation?.selectedSeats)
+    }
 }
