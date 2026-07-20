@@ -21,3 +21,4 @@ local.properties
 .idea/studiobot.xml
 *.pdf
 /secrets.properties
+.idea/planningMode.xml
