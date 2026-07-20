@@ -10,21 +10,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.ticketeasy.app.ui.components.AuthenticatedShell
 import com.ticketeasy.app.ui.screens.FavoriteMoviesScreen
 import com.ticketeasy.app.ui.screens.HomeScreen
 import com.ticketeasy.app.ui.screens.LoginScreen
+import com.ticketeasy.app.ui.screens.MovieDetailsScreen
 import com.ticketeasy.app.ui.screens.MoviesScreen
 import com.ticketeasy.app.ui.screens.NotificationsScreen
 import com.ticketeasy.app.ui.screens.OrdersScreen
 import com.ticketeasy.app.ui.screens.ProfileScreen
+import com.ticketeasy.app.ui.screens.ReservationPlaceholderScreen
 import com.ticketeasy.app.ui.screens.SignUpScreen
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
+import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 
 @Composable
@@ -32,11 +37,13 @@ fun TicketEasyNavHost(
     navController: NavHostController = rememberNavController(),
     authViewModel: AuthViewModel,
     moviesViewModel: MoviesViewModel,
-    favoritesViewModel: FavoritesViewModel
+    favoritesViewModel: FavoritesViewModel,
+    movieDetailsViewModel: MovieDetailsViewModel
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
+    val profileState by authViewModel.profileState.collectAsStateWithLifecycle()
 
     if (sessionState.isChecking) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -87,7 +94,10 @@ fun TicketEasyNavHost(
                         authViewModel = authViewModel,
                         moviesViewModel = moviesViewModel,
                         favoritesViewModel = favoritesViewModel,
-                        onViewMoreMovies = { navController.navigate(Screen.Movies.route) }
+                        onViewMoreMovies = { navController.navigate(Screen.Movies.route) },
+                        onMovieClick = { movieKey ->
+                            navController.navigate(Screen.MovieDetails.createRoute(movieKey))
+                        }
                     )
                 }
             }
@@ -102,7 +112,10 @@ fun TicketEasyNavHost(
                         paddingValues = paddingValues,
                         moviesViewModel = moviesViewModel,
                         favoritesViewModel = favoritesViewModel,
-                        authViewModel = authViewModel
+                        authViewModel = authViewModel,
+                        onMovieClick = { movieKey ->
+                            navController.navigate(Screen.MovieDetails.createRoute(movieKey))
+                        }
                     )
                 }
             }
@@ -152,10 +165,43 @@ fun TicketEasyNavHost(
                         }
                     },
                     onMovieClick = { movieKey ->
-                        // Future: navController.navigate("movie/$movieKey")
+                        navController.navigate(Screen.MovieDetails.createRoute(movieKey))
                     },
                     favoritesViewModel = favoritesViewModel,
                     authViewModel = authViewModel
+                )
+            }
+            composable(
+                route = Screen.MovieDetails.route,
+                arguments = listOf(navArgument("movieKey") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val movieKey = backStackEntry.arguments?.getString("movieKey") ?: ""
+                val userId = profileState.user?.id ?: -1L
+
+                MovieDetailsScreen(
+                    movieKey = movieKey,
+                    onBack = { navController.popBackStack() },
+                    onContinue = { key, showtimeId ->
+                        navController.navigate(Screen.Reservation.createRoute(key, showtimeId))
+                    },
+                    viewModel = movieDetailsViewModel,
+                    favoritesViewModel = favoritesViewModel,
+                    userId = userId
+                )
+            }
+            composable(
+                route = Screen.Reservation.route,
+                arguments = listOf(
+                    navArgument("movieKey") { type = NavType.StringType },
+                    navArgument("showtimeId") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val movieKey = backStackEntry.arguments?.getString("movieKey") ?: ""
+                val showtimeId = backStackEntry.arguments?.getString("showtimeId") ?: ""
+                ReservationPlaceholderScreen(
+                    movieKey = movieKey,
+                    showtimeId = showtimeId,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

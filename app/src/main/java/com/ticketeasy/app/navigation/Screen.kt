@@ -9,4 +9,10 @@ sealed class Screen(val route: String) {
     object Profile : Screen("profile")
     object Notifications : Screen("notifications")
     object Favorites : Screen("favorites")
+    object MovieDetails : Screen("movie/{movieKey}") {
+        fun createRoute(movieKey: String) = "movie/$movieKey"
+    }
+    object Reservation : Screen("reservation/{movieKey}/{showtimeId}") {
+        fun createRoute(movieKey: String, showtimeId: String) = "reservation/$movieKey/$showtimeId"
+    }
 }

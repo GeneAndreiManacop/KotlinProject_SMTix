@@ -45,7 +45,8 @@ fun MoviesScreen(
     paddingValues: PaddingValues,
     moviesViewModel: MoviesViewModel,
     favoritesViewModel: FavoritesViewModel,
-    authViewModel: AuthViewModel
+    authViewModel: AuthViewModel,
+    onMovieClick: (String) -> Unit
 ) {
     val state by moviesViewModel.uiState.collectAsStateWithLifecycle()
     val favoritesState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
@@ -160,7 +161,8 @@ fun MoviesScreen(
                         isFavorite = favoritesState.favoriteKeys.contains(movie.movieKey),
                         onFavoriteToggle = {
                             if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie)
-                        }
+                        },
+                        onClick = { onMovieClick(movie.movieKey) }
                     )
                 }
             }

@@ -42,7 +42,8 @@ fun HomeScreen(
     authViewModel: AuthViewModel,
     moviesViewModel: MoviesViewModel,
     favoritesViewModel: FavoritesViewModel,
-    onViewMoreMovies: () -> Unit
+    onViewMoreMovies: () -> Unit,
+    onMovieClick: (String) -> Unit
 ) {
     val authState by authViewModel.profileState.collectAsStateWithLifecycle()
     val moviesState by moviesViewModel.uiState.collectAsStateWithLifecycle()
@@ -112,6 +113,7 @@ fun HomeScreen(
                         onFavoriteToggle = { 
                             if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie) 
                         },
+                        onClick = { onMovieClick(movie.movieKey) },
                         modifier = Modifier.width(280.dp)
                     )
                 }
@@ -143,6 +145,7 @@ fun HomeScreen(
                             onFavoriteToggle = { 
                                 if (userId != -1L) favoritesViewModel.toggleFavorite(userId, movie) 
                             },
+                            onClick = { onMovieClick(movie.movieKey) },
                             modifier = Modifier.weight(1f)
                         )
                     }

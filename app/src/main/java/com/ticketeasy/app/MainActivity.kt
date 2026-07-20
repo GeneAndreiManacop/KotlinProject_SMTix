@@ -16,6 +16,7 @@ import com.ticketeasy.app.ui.theme.TicketEasyTheme
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
+import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,17 +34,21 @@ class MainActivity : ComponentActivity() {
         val favoritesRepository = FavoritesRepository(dbHelper, movieRepository)
         val favoritesFactory = FavoritesViewModel.Factory(favoritesRepository)
         
+        val movieDetailsFactory = MovieDetailsViewModel.Factory(movieRepository)
+        
         enableEdgeToEdge()
         setContent {
             val authViewModel: AuthViewModel = viewModel(factory = authFactory)
             val moviesViewModel: MoviesViewModel = viewModel(factory = moviesFactory)
             val favoritesViewModel: FavoritesViewModel = viewModel(factory = favoritesFactory)
+            val movieDetailsViewModel: MovieDetailsViewModel = viewModel(factory = movieDetailsFactory)
             
             TicketEasyTheme {
                 TicketEasyNavHost(
                     authViewModel = authViewModel,
                     moviesViewModel = moviesViewModel,
-                    favoritesViewModel = favoritesViewModel
+                    favoritesViewModel = favoritesViewModel,
+                    movieDetailsViewModel = movieDetailsViewModel
                 )
             }
         }
