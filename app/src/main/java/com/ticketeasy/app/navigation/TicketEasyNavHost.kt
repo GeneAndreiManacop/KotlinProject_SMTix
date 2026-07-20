@@ -121,7 +121,11 @@ fun TicketEasyNavHost(
                         authViewModel = authViewModel,
                         moviesViewModel = moviesViewModel,
                         favoritesViewModel = favoritesViewModel,
-                        onViewMoreMovies = { navController.navigate(Screen.Movies.route) },
+                        onViewMoreMovies = { status ->
+                            moviesViewModel.clearFilters()
+                            status?.let { moviesViewModel.toggleStatusFilter(it) }
+                            navController.navigate(Screen.Movies.route)
+                        },
                         onMovieClick = { movieKey ->
                             navController.navigate(Screen.MovieDetails.createRoute(movieKey))
                         }

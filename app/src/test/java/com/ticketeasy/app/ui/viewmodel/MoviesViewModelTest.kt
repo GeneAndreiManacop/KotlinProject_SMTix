@@ -98,6 +98,14 @@ class MoviesViewModelTest {
     }
 
     @Test
+    fun `filter by date filters correctly`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setDateFilter("2026-07-20")
+        val state = viewModel.uiState.value
+        assertTrue(state.filteredMovies.all { m -> m.schedules.any { it.date == "2026-07-20" } })
+    }
+
+    @Test
     fun `empty results for non-matching criteria`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
         viewModel.onSearchQueryChange("NonExistentMovie")

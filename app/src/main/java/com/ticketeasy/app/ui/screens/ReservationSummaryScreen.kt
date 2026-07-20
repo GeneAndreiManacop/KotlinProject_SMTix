@@ -9,15 +9,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.ui.components.AppImagePlaceholder
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Displays breakdown of the selection before payment. */
 @Composable
 fun ReservationSummaryScreen(
     userId: Long,
@@ -30,13 +32,10 @@ fun ReservationSummaryScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Reservation Summary") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_reservation_summary),
+                showBack = true,
+                onBackClick = onBack
             )
         }
     ) { paddingValues ->
@@ -52,7 +51,7 @@ fun ReservationSummaryScreen(
                 ) {
                     Text(text = "No reservation data found.")
                     Button(onClick = onBack) {
-                        Text("Go Back")
+                        Text(stringResource(R.string.acc_back))
                     }
                 }
             } else {
@@ -100,8 +99,8 @@ fun ReservationSummaryScreen(
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     
-                    SummaryRow("Seats", draft.selectedSeats.joinToString(", "))
-                    SummaryRow("Price per seat", "₱${"%.2f".format(draft.pricePerSeat)}")
+                    SummaryRow(stringResource(R.string.label_seats), draft.selectedSeats.joinToString(", "))
+                    SummaryRow(stringResource(R.string.label_price_per_seat), "₱${"%.2f".format(draft.pricePerSeat)}")
                     SummaryRow("Number of seats", draft.selectedSeats.size.toString())
                     
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -111,7 +110,7 @@ fun ReservationSummaryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Total Amount",
+                            text = stringResource(R.string.label_total_amount),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -139,7 +138,7 @@ fun ReservationSummaryScreen(
                         onClick = onCheckout,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Proceed to Checkout")
+                        Text(stringResource(R.string.action_checkout))
                     }
 
                     OutlinedButton(

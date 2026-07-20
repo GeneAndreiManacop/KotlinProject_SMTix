@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Manages authentication and user profile state. */
 class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
 
     private val _loginState = MutableStateFlow(LoginUiState())
@@ -25,8 +26,11 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
     private val _sessionState = MutableStateFlow(AuthSessionState())
     val sessionState: StateFlow<AuthSessionState> = _sessionState.asStateFlow()
 
+    private val _isDarkMode = MutableStateFlow(repository.isDarkMode())
+    val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
+
     init {
-        checkSession()
+        checkSession() // Restores saved session.
     }
 
     private fun checkSession() {
@@ -162,8 +166,93 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         _signUpState.update { SignUpUiState() }
     }
 
+    // Profile Editing
+    fun onEditNameChange(name: String) {
+        _profileState.update { it.copy(editFullName = name, editFullNameError = null) }
+    }
+
+    fun onEditAgeChange(age: String) {
+        _profileState.update { it.copy(editAge = age, editAgeError = null) }
+    }
+
+    fun onEditEmailChange(email: String) {
+        _profileState.update { it.copy(editEmail = email, editEmailError = null) }
+    }
+
+    fun onEditMobileChange(mobile: String) {
+        _profileState.update { it.copy(editMobileNumber = mobile, editMobileNumberError = null) }
+    }
+
+    fun startEditing() {
+        val user = _profileState.value.user ?: return
+        _profileState.update { 
+            it.copy(
+                isEditing = true,
+                editFullName = user.fullName,
+                editAge = user.age.toString(),
+                editEmail = user.email,
+                editMobileNumber = user.mobileNumber
+            )
+        }
+    }
+
+    fun cancelEditing() {
+        _profileState.update { 
+            it.copy(
+                isEditing = false,
+                editFullName = "",
+                editAge = "",
+                editEmail = "",
+                editMobileNumber = ""
+            )
+        }
+    }
+
+    fun saveProfile() {
+        val state = _profileState.value
+        val userId = state.user?.id ?: return
+
+        val nameErr = Validator.validateName(state.editFullName)
+        val ageErr = Validator.validateAge(state.editAge)
+        val emailErr = Validator.validateEmail(state.editEmail)
+        val mobileErr = Validator.validateMobile(state.editMobileNumber)
+
+        if (nameErr != null || ageErr != null || emailErr != null || mobileErr != null) {
+            _profileState.update { 
+                it.copy(
+                    editFullNameError = nameErr,
+                    editAgeError = ageErr,
+                    editEmailError = emailErr,
+                    editMobileNumberError = mobileErr
+                )
+            }
+            return
+        }
+
+        _profileState.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            val result = repository.updateProfile(
+                id = userId,
+                fullName = state.editFullName,
+                age = state.editAge.toInt(),
+                email = state.editEmail,
+                mobileNumber = Validator.normalizeMobile(state.editMobileNumber)
+            )
+            result.onSuccess { user ->
+                _profileState.update { it.copy(isLoading = false, isEditing = false, user = user) }
+            }.onFailure { e ->
+                _profileState.update { it.copy(isLoading = false, error = e.message ?: "Update failed.") }
+            }
+        }
+    }
+
+    fun toggleDarkMode(enabled: Boolean) {
+        repository.setDarkMode(enabled) // Persists preference.
+        _isDarkMode.value = enabled
+    }
+
     fun logout() {
-        repository.logout()
+        repository.logout() // Clears session.
         _profileState.update { ProfileUiState() }
         _sessionState.update { AuthSessionState(isChecking = false, isLoggedIn = false) }
         resetLoginState()

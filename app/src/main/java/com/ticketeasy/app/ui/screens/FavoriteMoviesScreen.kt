@@ -1,37 +1,25 @@
 package com.ticketeasy.app.ui.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.ui.components.MovieCard
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Displays movies saved by the active user. */
 @Composable
 fun FavoriteMoviesScreen(
     onBack: () -> Unit,
@@ -52,13 +40,10 @@ fun FavoriteMoviesScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Favorite Movies") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_favorites),
+                showBack = true,
+                onBackClick = onBack
             )
         }
     ) { paddingValues ->
@@ -75,17 +60,17 @@ fun FavoriteMoviesScreen(
                         .fillMaxSize()
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "You have not saved any favorite movies yet.",
+                        text = stringResource(R.string.msg_empty_favorites),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.secondary
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
+                    Spacer(modifier = Modifier.padding(16.dp))
                     Button(onClick = onBrowseMovies) {
-                        Text("Browse Movies")
+                        Text(stringResource(R.string.action_browse_movies))
                     }
                 }
             } else {

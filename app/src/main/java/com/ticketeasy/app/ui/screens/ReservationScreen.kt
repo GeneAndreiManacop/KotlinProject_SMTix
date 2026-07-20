@@ -1,29 +1,28 @@
 package com.ticketeasy.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.data.model.Seat
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Interactive seat selection for a specific movie schedule. */
 @Composable
 fun ReservationScreen(
     movieKey: String,
@@ -42,13 +41,10 @@ fun ReservationScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Select Seats") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_select_seats),
+                showBack = true,
+                onBackClick = onBack
             )
         }
     ) { paddingValues ->
@@ -90,7 +86,6 @@ fun ReservationScreen(
 
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Screen Indicator
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth(0.8f)
@@ -105,7 +100,6 @@ fun ReservationScreen(
                             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
                         )
 
-                        // Seat Grid
                         SeatGrid(
                             seatLayout = state.seatLayout,
                             selectedSeats = state.selectedSeats,
@@ -115,12 +109,10 @@ fun ReservationScreen(
 
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Legend
                         SeatLegend()
 
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Selection Info
                         SelectionSummary(
                             selectedCount = state.selectedCount,
                             selectedLabels = state.selectedSeats.toList().sorted(),
@@ -141,7 +133,7 @@ fun ReservationScreen(
                             modifier = Modifier.fillMaxWidth(),
                             enabled = state.canContinue
                         ) {
-                            Text("Continue")
+                            Text(stringResource(R.string.action_continue))
                         }
                     }
                 }
@@ -154,7 +146,7 @@ fun ReservationScreen(
                         .padding(16.dp),
                     action = {
                         TextButton(onClick = { viewModel.clearInfoMessage() }) {
-                            Text("Dismiss")
+                            Text(stringResource(R.string.action_dismiss))
                         }
                     }
                 ) {
@@ -269,16 +261,16 @@ fun SelectionSummary(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = "Price per seat:", style = MaterialTheme.typography.bodyMedium)
+            Text(text = stringResource(R.string.label_price_per_seat) + ":", style = MaterialTheme.typography.bodyMedium)
             Text(text = "₱${"%.2f".format(pricePerSeat)}", style = MaterialTheme.typography.bodyMedium)
         }
-        Divider(modifier = Modifier.padding(vertical = 12.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Total Amount:",
+                text = stringResource(R.string.label_total_amount) + ":",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )

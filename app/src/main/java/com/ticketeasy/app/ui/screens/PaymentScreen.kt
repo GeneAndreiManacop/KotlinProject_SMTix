@@ -1,8 +1,6 @@
 package com.ticketeasy.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -16,15 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.data.model.PaymentMethod
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Mocked payment screen for school simulation. */
 @Composable
 fun PaymentScreen(
     onBack: () -> Unit,
@@ -42,13 +40,10 @@ fun PaymentScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Payment") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_payment),
+                showBack = true,
+                onBackClick = onBack
             )
         }
     ) { paddingValues ->
@@ -64,7 +59,7 @@ fun PaymentScreen(
                 ) {
                     Text(text = "No reservation data found.")
                     Button(onClick = onBack) {
-                        Text("Go Back")
+                        Text(stringResource(R.string.acc_back))
                     }
                 }
             } else {
@@ -75,7 +70,7 @@ fun PaymentScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "Reservation Summary",
+                        text = stringResource(R.string.title_reservation_summary),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -90,7 +85,7 @@ fun PaymentScreen(
                             Text(text = "Seats: ${draft.selectedSeats.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(text = "Total Amount", fontWeight = FontWeight.Bold)
+                                Text(text = stringResource(R.string.label_total_amount), fontWeight = FontWeight.Bold)
                                 Text(text = "₱${"%.2f".format(draft.totalAmount)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -99,13 +94,13 @@ fun PaymentScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
-                        text = "Select Payment Method",
+                        text = stringResource(R.string.label_payment_method),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    PaymentMethod.values().forEach { method ->
+                    PaymentMethod.entries.forEach { method ->
                         val isSelected = state.selectedPaymentMethod == method
                         Surface(
                             modifier = Modifier
@@ -141,7 +136,7 @@ fun PaymentScreen(
                                 Spacer(modifier = Modifier.weight(1f))
                                 RadioButton(
                                     selected = isSelected,
-                                    onClick = null // Handled by Surface selectable
+                                    onClick = null
                                 )
                             }
                         }
@@ -149,7 +144,6 @@ fun PaymentScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Simulation Disclaimer
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = RoundedCornerShape(8.dp),
@@ -167,7 +161,7 @@ fun PaymentScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "This is a school-project simulation. No real payment will be processed.",
+                                text = stringResource(R.string.msg_simulation_disclaimer),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -197,7 +191,7 @@ fun PaymentScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Confirm Payment")
+                            Text(stringResource(R.string.action_confirm_payment))
                         }
                     }
                     

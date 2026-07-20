@@ -14,15 +14,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.data.model.AppNotification
 import com.ticketeasy.app.ui.components.TicketEasyTopBar
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.NotificationsViewModel
 
+/** Displays in-app notifications. */
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
@@ -43,13 +46,13 @@ fun NotificationsScreen(
     Scaffold(
         topBar = {
             TicketEasyTopBar(
-                title = "Notifications",
+                title = stringResource(R.string.title_notifications),
                 showBack = true,
                 onBackClick = onBack,
                 actions = {
                     if (state.unreadCount > 0) {
                         IconButton(onClick = { notificationsViewModel.markAllAsRead(userId) }) {
-                            Icon(Icons.Default.Check, contentDescription = "Mark all as read")
+                            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.action_mark_all_read))
                         }
                     }
                 }
@@ -133,7 +136,7 @@ fun NotificationItem(notification: AppNotification, onClick: () -> Unit) {
         }
         if (notification.ticketId != null) {
             Icon(
-                imageVector = Icons.Default.Notifications, // Could use something more ticket-like
+                imageVector = Icons.Default.Notifications,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp).padding(start = 8.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -156,7 +159,7 @@ fun EmptyNotificationsContent() {
             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Text(text = "You have no notifications yet.", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(text = stringResource(R.string.msg_empty_notifications), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "We'll notify you about your upcoming movies and ticket updates.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.secondary)
     }

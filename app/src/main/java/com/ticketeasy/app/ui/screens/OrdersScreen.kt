@@ -12,16 +12,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.data.model.TicketReservation
 import com.ticketeasy.app.ui.components.AppImagePlaceholder
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.OrdersViewModel
 
+/** Displays history of confirmed ticket orders. */
 @Composable
 fun OrdersScreen(
     paddingValues: PaddingValues,
@@ -83,7 +86,7 @@ fun OrderCard(order: TicketReservation, onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = order.movieTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = "Ticket: ${order.ticketId}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                Text(text = stringResource(R.string.label_ticket_id) + ": ${order.ticketId}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                 Text(text = "${order.showDate} • ${order.showTime}", style = MaterialTheme.typography.bodySmall)
                 Text(text = "Cinema ${order.cinemaNumber} • ${order.selectedSeats.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
             }
@@ -119,12 +122,12 @@ fun EmptyOrdersContent(onBrowseMovies: () -> Unit) {
             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Text(text = "You have no confirmed ticket orders yet.", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(text = stringResource(R.string.msg_empty_orders), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "Your ticket history will appear here once you make a reservation.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.secondary)
         Spacer(modifier = Modifier.height(32.dp))
         Button(onClick = onBrowseMovies) {
-            Text("Browse Movies")
+            Text(stringResource(R.string.action_browse_movies))
         }
     }
 }

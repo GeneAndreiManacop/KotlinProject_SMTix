@@ -22,7 +22,7 @@ fun AuthenticatedShell(
 ) {
     Scaffold(
         topBar = {
-            TicketEasyTopBar(
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
                 title = title,
                 showBack = showBack,
                 showNotifications = showNotifications,

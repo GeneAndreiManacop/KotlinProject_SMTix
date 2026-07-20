@@ -26,10 +26,14 @@ data class MoviesUiState(
     val selectedStatuses: Set<MovieStatus> = emptySet(),
     val selectedGenres: Set<String> = emptySet(),
     val selectedCinemas: Set<Int> = emptySet(),
+    val selectedDate: String? = null,
+    val selectedStartTime: String? = null,
+    val selectedEndTime: String? = null,
     val error: String? = null,
     val apiMessage: String? = null
 )
 
+/** Manages movie list and filtering. */
 class MoviesViewModel(
     private val repository: MovieRepository,
     private val omdbService: OmdbService? = null
@@ -53,12 +57,16 @@ class MoviesViewModel(
                 )
                 newState.copy(filteredMovies = computeFilteredMovies(newState))
             }
-            enrichMovies()
+            enrichMovies() // Fetches OMDb metadata.
         }
     }
 
     fun retryEnrichment() {
         enrichMovies()
+    }
+
+    private fun enrichmentMovies() {
+        // Redundant method removed.
     }
 
     private fun enrichMovies() {
@@ -71,12 +79,6 @@ class MoviesViewModel(
                 return@launch
             }
 
-            // Optional: check for API key once before starting enrichment
-            if (omdbService != null) {
-                // Using a dummy title just to check key status if needed, 
-                // but we can just start and let the service handle it.
-            }
-
             var enrichmentFailed = false
             var message: String? = null
 
@@ -84,8 +86,6 @@ class MoviesViewModel(
                 async { repository.enrichMovie(movie) }
             }.awaitAll()
 
-            // Heuristic to see if enrichment worked or failed for the set
-            // In a real app we might track individual successes
             val anyChanged = enrichedMovies.zip(currentMovies).any { it.first != it.second }
             
             if (!anyChanged) {
@@ -156,13 +156,30 @@ class MoviesViewModel(
         }
     }
 
+    fun setDateFilter(date: String?) {
+        _uiState.update { state ->
+            val newState = state.copy(selectedDate = date)
+            newState.copy(filteredMovies = computeFilteredMovies(newState))
+        }
+    }
+
+    fun setTimeFilter(start: String?, end: String?) {
+        _uiState.update { state ->
+            val newState = state.copy(selectedStartTime = start, selectedEndTime = end)
+            newState.copy(filteredMovies = computeFilteredMovies(newState))
+        }
+    }
+
     fun clearFilters() {
         _uiState.update { state ->
             val newState = state.copy(
                 searchQuery = "",
                 selectedStatuses = emptySet(),
                 selectedGenres = emptySet(),
-                selectedCinemas = emptySet()
+                selectedCinemas = emptySet(),
+                selectedDate = null,
+                selectedStartTime = null,
+                selectedEndTime = null
             )
             newState.copy(filteredMovies = computeFilteredMovies(newState))
         }
@@ -182,7 +199,14 @@ class MoviesViewModel(
             val matchesCinema = state.selectedCinemas.isEmpty() || 
                     movie.cinemaNumbers.any { state.selectedCinemas.contains(it) }
 
-            matchesSearch && matchesStatus && matchesGenre && matchesCinema
+            val matchesSchedule = movie.schedules.isEmpty() || movie.schedules.any { s ->
+                val dateOk = state.selectedDate == null || s.date == state.selectedDate
+                val startOk = state.selectedStartTime == null || s.time >= state.selectedStartTime!!
+                val endOk = state.selectedEndTime == null || s.time <= state.selectedEndTime!!
+                dateOk && startOk && endOk
+            }
+
+            matchesSearch && matchesStatus && matchesGenre && matchesCinema && matchesSchedule
         }
     }
 

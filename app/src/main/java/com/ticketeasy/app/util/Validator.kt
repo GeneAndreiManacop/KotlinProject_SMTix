@@ -1,5 +1,6 @@
 package com.ticketeasy.app.util
 
+/** Validates user input and business rules. */
 object Validator {
 
     fun validateName(name: String): String? {
@@ -59,10 +60,10 @@ object Validator {
     }
 
     fun normalizeMobile(mobile: String): String {
-        return mobile.replace(Regex("[^0-9]"), "")
+        return mobile.replace(Regex("[^0-9]"), "") // Removes non-digits.
     }
 
     fun normalizeEmail(email: String): String {
-        return email.trim().lowercase()
+        return email.trim().lowercase() // Standardizes email format.
     }
 }

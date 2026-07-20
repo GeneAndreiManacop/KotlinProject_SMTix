@@ -3,13 +3,7 @@ package com.ticketeasy.app.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.ticketeasy.app.data.model.Movie
-import com.ticketeasy.app.data.model.PaymentMethod
-import com.ticketeasy.app.data.model.ReservationDraft
-import com.ticketeasy.app.data.model.Seat
-import com.ticketeasy.app.data.model.SeatState
-import com.ticketeasy.app.data.model.Showtime
-import com.ticketeasy.app.data.model.TicketReservation
+import com.ticketeasy.app.data.model.*
 import com.ticketeasy.app.data.repository.ReservationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,28 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class ReservationUiState(
-    val isLoading: Boolean = false,
-    val movie: Movie? = null,
-    val showtime: Showtime? = null,
-    val seatLayout: List<Seat> = emptyList(),
-    val selectedSeats: Set<String> = emptySet(),
-    val unavailableSeats: Set<String> = emptySet(),
-    val maxSeats: Int = 6,
-    val error: String? = null,
-    val draft: ReservationDraft? = null,
-    val selectedPaymentMethod: PaymentMethod? = null,
-    val isConfirming: Boolean = false,
-    val confirmedTicketId: String? = null,
-    val ticketReservation: TicketReservation? = null,
-    val infoMessage: String? = null
-) {
-    val selectedCount: Int = selectedSeats.size
-    val pricePerSeat: Double = showtime?.price ?: 0.0
-    val totalAmount: Double = selectedCount * pricePerSeat
-    val canContinue: Boolean = selectedCount > 0 && error == null
-}
-
+/** Manages seat selection and payment flow. */
 class ReservationViewModel(
     private val repository: ReservationRepository
 ) : ViewModel() {
@@ -100,14 +73,12 @@ class ReservationViewModel(
         _uiState.update { state ->
             if (state.unavailableSeats.contains(label)) return@update state
             
-            val newSelected = if (state.selectedSeats.contains(label)) {
-                state.selectedSeats - label
-            } else {
-                if (state.selectedSeats.size >= state.maxSeats) {
-                    return@update state.copy(infoMessage = "You can select up to ${state.maxSeats} seats.")
-                }
-                state.selectedSeats + label
+            val isSelected = state.selectedSeats.contains(label)
+            if (!isSelected && state.selectedSeats.size >= state.maxSeats) {
+                return@update state.copy(infoMessage = "You can select up to ${state.maxSeats} seats.")
             }
+            
+            val newSelected = if (isSelected) state.selectedSeats - label else state.selectedSeats + label
             state.copy(selectedSeats = newSelected, infoMessage = null)
         }
     }
@@ -121,7 +92,7 @@ class ReservationViewModel(
         val movie = state.movie ?: return false
         val showtime = state.showtime ?: return false
         
-        // Re-check availability
+        // Re-check seat availability.
         val latestReserved = repository.getReservedSeats(
             movie.movieKey, showtime.cinemaNumber, showtime.date, showtime.time
         ).toSet()
@@ -153,10 +124,6 @@ class ReservationViewModel(
         return true
     }
 
-    fun clearDraft() {
-        _uiState.update { it.copy(draft = null, selectedPaymentMethod = null, confirmedTicketId = null, ticketReservation = null) }
-    }
-
     fun selectPaymentMethod(method: PaymentMethod) {
         _uiState.update { it.copy(selectedPaymentMethod = method) }
     }
@@ -171,7 +138,7 @@ class ReservationViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isConfirming = true, error = null) }
             
-            val ticketId = repository.confirmReservation(draft, method.label)
+            val ticketId = repository.confirmReservation(draft, method.label) // Saves confirmed reservation.
             
             if (ticketId != null) {
                 _uiState.update { it.copy(
@@ -201,6 +168,10 @@ class ReservationViewModel(
         }
     }
 
+    fun clearDraft() {
+        _uiState.update { it.copy(draft = null, selectedPaymentMethod = null, confirmedTicketId = null, ticketReservation = null) } // Clears temporary draft.
+    }
+
     class Factory(private val repository: ReservationRepository) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(ReservationViewModel::class.java)) {
@@ -210,4 +181,26 @@ class ReservationViewModel(
             throw IllegalArgumentException("Unknown ViewModel class")
         }
     }
+}
+
+data class ReservationUiState(
+    val isLoading: Boolean = false,
+    val movie: Movie? = null,
+    val showtime: Showtime? = null,
+    val seatLayout: List<Seat> = emptyList(),
+    val selectedSeats: Set<String> = emptySet(),
+    val unavailableSeats: Set<String> = emptySet(),
+    val maxSeats: Int = 6,
+    val error: String? = null,
+    val draft: ReservationDraft? = null,
+    val selectedPaymentMethod: PaymentMethod? = null,
+    val isConfirming: Boolean = false,
+    val confirmedTicketId: String? = null,
+    val ticketReservation: TicketReservation? = null,
+    val infoMessage: String? = null
+) {
+    val selectedCount: Int = selectedSeats.size
+    val pricePerSeat: Double = showtime?.price ?: 0.0
+    val totalAmount: Double = selectedCount * pricePerSeat
+    val canContinue: Boolean = selectedCount > 0 && error == null
 }

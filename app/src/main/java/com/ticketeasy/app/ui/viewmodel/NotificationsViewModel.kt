@@ -11,13 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class NotificationsUiState(
-    val isLoading: Boolean = false,
-    val notifications: List<AppNotification> = emptyList(),
-    val unreadCount: Int = 0,
-    val error: String? = null
-)
-
+/** Manages in-app notifications and unread count. */
 class NotificationsViewModel(private val repository: NotificationsRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotificationsUiState())
@@ -34,7 +28,7 @@ class NotificationsViewModel(private val repository: NotificationsRepository) : 
     private suspend fun refreshData(userId: Long) {
         try {
             val notifications = repository.getNotifications(userId)
-            val unreadCount = repository.getUnreadCount(userId)
+            val unreadCount = repository.getUnreadCount(userId) // Updates unread count.
             _uiState.update { it.copy(notifications = notifications, unreadCount = unreadCount) }
         } catch (e: Exception) {
             _uiState.update { it.copy(error = "Failed to load notifications: ${e.message}") }
@@ -69,3 +63,10 @@ class NotificationsViewModel(private val repository: NotificationsRepository) : 
         }
     }
 }
+
+data class NotificationsUiState(
+    val isLoading: Boolean = false,
+    val notifications: List<AppNotification> = emptyList(),
+    val unreadCount: Int = 0,
+    val error: String? = null
+)

@@ -35,7 +35,16 @@ data class SignUpUiState(
 data class ProfileUiState(
     val user: User? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val isEditing: Boolean = false,
+    val editFullName: String = "",
+    val editAge: String = "",
+    val editEmail: String = "",
+    val editMobileNumber: String = "",
+    val editFullNameError: String? = null,
+    val editAgeError: String? = null,
+    val editEmailError: String? = null,
+    val editMobileNumberError: String? = null
 )
 
 data class AuthSessionState(

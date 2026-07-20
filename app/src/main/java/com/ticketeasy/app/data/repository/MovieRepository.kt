@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Repository for movie data and OMDb enrichment. */
 class MovieRepository(
     private val omdbService: OmdbService? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -36,7 +37,7 @@ class MovieRepository(
                     imdbId = metadata.imdbId
                 )
             }
-            else -> movie // Return local data as fallback for any failure
+            else -> movie // Uses local fallback.
         }
     }
 }

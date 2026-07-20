@@ -3,18 +3,7 @@ package com.ticketeasy.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -24,16 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,10 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.data.model.Movie
 import com.ticketeasy.app.data.model.Showtime
 import com.ticketeasy.app.ui.components.AppImagePlaceholder
@@ -52,11 +35,10 @@ import com.ticketeasy.app.ui.components.EnrichmentWarning
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieDetailsScreen(
     movieKey: String,
@@ -75,13 +57,10 @@ fun MovieDetailsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Movie Details") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_movie_details),
+                showBack = true,
+                onBackClick = onBack,
                 actions = {
                     state.movie?.let { movie ->
                         val isFavorite = favoritesState.favoriteKeys.contains(movie.movieKey)
@@ -90,8 +69,7 @@ fun MovieDetailsScreen(
                         }) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
-                                tint = MaterialTheme.colorScheme.primary
+                                contentDescription = if (isFavorite) stringResource(R.string.acc_remove_favorite) else stringResource(R.string.acc_add_favorite)
                             )
                         }
                     }
@@ -175,7 +153,7 @@ fun MovieDetailsScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             
                             Text(
-                                text = "Plot Summary",
+                                text = stringResource(R.string.label_plot_summary),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -188,7 +166,7 @@ fun MovieDetailsScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             
                             Text(
-                                text = "Cinema: ${movie.cinemaNumbers.joinToString(", ")}",
+                                text = stringResource(R.string.label_cinema) + ": ${movie.cinemaNumbers.joinToString(", ")}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
@@ -201,7 +179,7 @@ fun MovieDetailsScreen(
                             Spacer(modifier = Modifier.height(24.dp))
                             
                             Text(
-                                text = "Select Date",
+                                text = stringResource(R.string.label_select_date),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -223,7 +201,7 @@ fun MovieDetailsScreen(
                                 if (state.selectedDate != null) {
                                     Spacer(modifier = Modifier.height(24.dp))
                                     Text(
-                                        text = "Select Showtime",
+                                        text = stringResource(R.string.label_select_showtime),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -244,7 +222,7 @@ fun MovieDetailsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = state.isContinueEnabled
                             ) {
-                                Text("Continue")
+                                Text(stringResource(R.string.action_continue))
                             }
                             
                             Spacer(modifier = Modifier.height(16.dp))
@@ -262,15 +240,21 @@ fun DateSelector(
     selectedDate: String?,
     onDateSelected: (String) -> Unit
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     LazyRow(
         modifier = Modifier.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(end = 16.dp)
     ) {
         items(dates) { dateStr ->
-            val date = LocalDate.parse(dateStr)
-            val dayName = date.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
-            val dayOfMonth = date.dayOfMonth.toString()
+            val sdf = SimpleDateFormat("yyyy-MM-dd", locale)
+            val date = sdf.parse(dateStr)
+            val cal = Calendar.getInstance()
+            if (date != null) cal.time = date
+
+            val dayNameSdf = SimpleDateFormat("EEE", locale)
+            val dayName = if (date != null) dayNameSdf.format(date) else ""
+            val dayOfMonth = cal.get(Calendar.DAY_OF_MONTH).toString()
             val isSelected = dateStr == selectedDate
             
             Column(

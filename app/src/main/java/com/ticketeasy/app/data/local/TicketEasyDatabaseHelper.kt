@@ -4,12 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import com.ticketeasy.app.data.model.FavoriteRecord
-import com.ticketeasy.app.data.model.User
+import com.ticketeasy.app.data.model.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Stores local application data in SQLite. */
 class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
@@ -217,6 +217,17 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         return user
     }
 
+    fun updateUser(id: Long, fullName: String, age: Int, email: String, mobileNumber: String): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_FULL_NAME, fullName)
+            put(COLUMN_AGE, age)
+            put(COLUMN_EMAIL, email.trim().lowercase())
+            put(COLUMN_MOBILE, mobileNumber)
+        }
+        return db.update(TABLE_USERS, values, "$COLUMN_ID = ?", arrayOf(id.toString())) > 0
+    }
+
     fun getUserAuthInfo(email: String): Pair<String, String>? {
         val db = readableDatabase
         val cursor = db.query(
@@ -391,6 +402,27 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         val db = writableDatabase
         db.beginTransaction()
         return try {
+            // Internal safety re-check.
+            val cursor = db.query(
+                TABLE_RESERVATIONS,
+                arrayOf(COLUMN_RES_SELECTED_SEATS),
+                "$COLUMN_RES_MOVIE_KEY = ? AND $COLUMN_RES_CINEMA_NUMBER = ? AND $COLUMN_RES_SHOW_DATE = ? AND $COLUMN_RES_SHOW_TIME = ? AND $COLUMN_RES_STATUS = ?",
+                arrayOf(movieKey, cinemaNumber.toString(), showDate, showTime, "CONFIRMED"),
+                null, null, null
+            )
+            val alreadyTaken = mutableSetOf<String>()
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    alreadyTaken.addAll(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SELECTED_SEATS)).split(","))
+                } while (cursor.moveToNext())
+            }
+            cursor?.close()
+
+            val requesting = selectedSeats.split(",").toSet()
+            if (requesting.any { it in alreadyTaken }) {
+                return false // Conflict detected inside transaction.
+            }
+
             val resValues = ContentValues().apply {
                 put(COLUMN_RES_TICKET_ID, ticketId)
                 put(COLUMN_RES_USER_ID, userId)
@@ -420,7 +452,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
             val notifId = db.insert(TABLE_NOTIFICATIONS, null, notifValues)
             if (notifId == -1L) throw Exception("Failed to insert notification")
 
-            db.setTransactionSuccessful()
+            db.setTransactionSuccessful() // Saves confirmed reservation and notification.
             true
         } catch (e: Exception) {
             false
@@ -429,7 +461,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         }
     }
 
-    fun getReservationByTicketId(ticketId: String): com.ticketeasy.app.data.model.TicketReservation? {
+    fun getReservationByTicketId(ticketId: String): TicketReservation? {
         val db = readableDatabase
         val cursor = db.query(
             TABLE_RESERVATIONS,
@@ -441,9 +473,9 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
             null
         )
 
-        var reservation: com.ticketeasy.app.data.model.TicketReservation? = null
+        var reservation: TicketReservation? = null
         if (cursor != null && cursor.moveToFirst()) {
-            reservation = com.ticketeasy.app.data.model.TicketReservation(
+            reservation = TicketReservation(
                 id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_ID)),
                 ticketId = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_TICKET_ID)),
                 userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_USER_ID)),
@@ -464,7 +496,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         return reservation
     }
 
-    fun getReservationsForUser(userId: Long): List<com.ticketeasy.app.data.model.TicketReservation> {
+    fun getReservationsForUser(userId: Long): List<TicketReservation> {
         val db = readableDatabase
         val cursor = db.query(
             TABLE_RESERVATIONS,
@@ -476,11 +508,11 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
             "$COLUMN_RES_CREATED_AT DESC"
         )
 
-        val list = mutableListOf<com.ticketeasy.app.data.model.TicketReservation>()
+        val list = mutableListOf<TicketReservation>()
         if (cursor != null && cursor.moveToFirst()) {
             do {
                 list.add(
-                    com.ticketeasy.app.data.model.TicketReservation(
+                    TicketReservation(
                         id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_ID)),
                         ticketId = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_TICKET_ID)),
                         userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_RES_USER_ID)),
@@ -503,7 +535,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         return list
     }
 
-    fun getNotificationsForUser(userId: Long): List<com.ticketeasy.app.data.model.AppNotification> {
+    fun getNotificationsForUser(userId: Long): List<AppNotification> {
         val db = readableDatabase
         val cursor = db.query(
             TABLE_NOTIFICATIONS,
@@ -515,11 +547,11 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
             "$COLUMN_NOTIF_CREATED_AT DESC"
         )
 
-        val list = mutableListOf<com.ticketeasy.app.data.model.AppNotification>()
+        val list = mutableListOf<AppNotification>()
         if (cursor != null && cursor.moveToFirst()) {
             do {
                 list.add(
-                    com.ticketeasy.app.data.model.AppNotification(
+                    AppNotification(
                         id = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_ID)),
                         userId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_USER_ID)),
                         title = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOTIF_TITLE)),

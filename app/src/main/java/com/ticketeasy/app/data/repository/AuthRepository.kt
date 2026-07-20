@@ -9,6 +9,7 @@ import com.ticketeasy.app.util.Validator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Repository for authentication and user profile management. */
 class AuthRepository(context: Context) {
     private val dbHelper = TicketEasyDatabaseHelper(context)
     private val preferenceManager = PreferenceManager(context)
@@ -95,7 +96,45 @@ class AuthRepository(context: Context) {
         return preferenceManager.isLoggedIn
     }
 
+    fun isDarkMode(): Boolean {
+        return preferenceManager.isDarkMode
+    }
+
+    fun setDarkMode(enabled: Boolean) {
+        preferenceManager.isDarkMode = enabled // Persists dark mode.
+    }
+
+    suspend fun updateProfile(
+        id: Long,
+        fullName: String,
+        age: Int,
+        email: String,
+        mobileNumber: String
+    ): Result<User> = withContext(Dispatchers.IO) {
+        try {
+            val normalizedEmail = Validator.normalizeEmail(email)
+            val existingUser = dbHelper.findUserByEmail(normalizedEmail)
+            if (existingUser != null && existingUser.id != id) {
+                return@withContext Result.failure(Exception("Email already taken by another account."))
+            }
+
+            val success = dbHelper.updateUser(id, fullName, age, normalizedEmail, mobileNumber)
+            if (success) {
+                val updatedUser = dbHelper.findUserById(id)
+                if (updatedUser != null) {
+                    Result.success(updatedUser)
+                } else {
+                    Result.failure(Exception("Failed to retrieve updated profile."))
+                }
+            } else {
+                Result.failure(Exception("Profile update failed."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun logout() {
-        preferenceManager.clearSession()
+        preferenceManager.clearSession() // Clears saved session.
     }
 }

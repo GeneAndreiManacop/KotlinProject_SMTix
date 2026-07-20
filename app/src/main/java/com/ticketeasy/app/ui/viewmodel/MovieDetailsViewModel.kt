@@ -12,20 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class MovieDetailsUiState(
-    val isLoading: Boolean = false,
-    val movie: Movie? = null,
-    val selectedDate: String? = null,
-    val selectedShowtimeId: String? = null,
-    val availableDates: List<String> = emptyList(),
-    val filteredShowtimes: List<Showtime> = emptyList(),
-    val error: String? = null,
-    val isEnriched: Boolean = false,
-    val enrichmentMessage: String? = null
-) {
-    val isContinueEnabled: Boolean = selectedDate != null && selectedShowtimeId != null
-}
-
+/** Manages movie details and schedule selection. */
 class MovieDetailsViewModel(
     private val movieRepository: MovieRepository
 ) : ViewModel() {
@@ -54,8 +41,7 @@ class MovieDetailsViewModel(
                 )
             }
 
-            // Attempt OMDb enrichment
-            val enrichedMovie = movieRepository.enrichMovie(localMovie)
+            val enrichedMovie = movieRepository.enrichMovie(localMovie) // Enriches via OMDb.
             val isEnriched = enrichedMovie != localMovie
             
             _uiState.update { state ->
@@ -73,7 +59,7 @@ class MovieDetailsViewModel(
             val showtimes = state.movie?.schedules?.filter { it.date == date } ?: emptyList()
             state.copy(
                 selectedDate = date,
-                selectedShowtimeId = null, // Clear showtime when date changes
+                selectedShowtimeId = null, // Clears previous showtime.
                 filteredShowtimes = showtimes
             )
         }
@@ -92,4 +78,18 @@ class MovieDetailsViewModel(
             throw IllegalArgumentException("Unknown ViewModel class")
         }
     }
+}
+
+data class MovieDetailsUiState(
+    val isLoading: Boolean = false,
+    val movie: Movie? = null,
+    val selectedDate: String? = null,
+    val selectedShowtimeId: String? = null,
+    val availableDates: List<String> = emptyList(),
+    val filteredShowtimes: List<Showtime> = emptyList(),
+    val error: String? = null,
+    val isEnriched: Boolean = false,
+    val enrichmentMessage: String? = null
+) {
+    val isContinueEnabled: Boolean = selectedDate != null && selectedShowtimeId != null
 }

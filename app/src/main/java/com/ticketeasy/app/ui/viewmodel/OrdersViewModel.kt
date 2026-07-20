@@ -11,12 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class OrdersUiState(
-    val isLoading: Boolean = false,
-    val orders: List<TicketReservation> = emptyList(),
-    val error: String? = null
-)
-
+/** Manages confirmed ticket orders history. */
 class OrdersViewModel(private val repository: OrdersRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OrdersUiState())
@@ -26,7 +21,7 @@ class OrdersViewModel(private val repository: OrdersRepository) : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val orders = repository.getOrders(userId)
+                val orders = repository.getOrders(userId) // Loads orders for active user.
                 _uiState.update { it.copy(isLoading = false, orders = orders) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, error = "Failed to load orders: ${e.message}") }
@@ -48,3 +43,9 @@ class OrdersViewModel(private val repository: OrdersRepository) : ViewModel() {
         }
     }
 }
+
+data class OrdersUiState(
+    val isLoading: Boolean = false,
+    val orders: List<TicketReservation> = emptyList(),
+    val error: String? = null
+)

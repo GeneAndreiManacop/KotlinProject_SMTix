@@ -3,21 +3,21 @@ package com.ticketeasy.app.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ticketeasy.app.R
 import com.ticketeasy.app.ui.components.AppImagePlaceholder
 import com.ticketeasy.app.ui.components.PlaceholderType
 import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Displays details of a confirmed ticket. */
 @Composable
 fun TicketDetailsScreen(
     ticketId: String,
@@ -33,13 +33,10 @@ fun TicketDetailsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Ticket Details") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            com.ticketeasy.app.ui.components.TicketEasyTopBar(
+                title = stringResource(R.string.title_ticket_details),
+                showBack = true,
+                onBackClick = onBack
             )
         }
     ) { paddingValues ->
@@ -65,7 +62,7 @@ fun TicketDetailsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "TicketEasy",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -82,7 +79,7 @@ fun TicketDetailsScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = "Ticket ID: ${reservation.ticketId}",
+                        text = stringResource(R.string.label_ticket_id) + ": ${reservation.ticketId}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -95,14 +92,14 @@ fun TicketDetailsScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             TicketDetailRow("Movie", reservation.movieTitle)
-                            TicketDetailRow("Cinema", "Cinema ${reservation.cinemaNumber}")
-                            TicketDetailRow("Date", reservation.showDate)
-                            TicketDetailRow("Time", reservation.showTime)
-                            TicketDetailRow("Seats", reservation.selectedSeats.joinToString(", "))
+                            TicketDetailRow(stringResource(R.string.label_cinema), "Cinema ${reservation.cinemaNumber}")
+                            TicketDetailRow(stringResource(R.string.label_date), reservation.showDate)
+                            TicketDetailRow(stringResource(R.string.label_time), reservation.showTime)
+                            TicketDetailRow(stringResource(R.string.label_seats), reservation.selectedSeats.joinToString(", "))
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-                            TicketDetailRow("Payment Method", reservation.paymentMethod)
-                            TicketDetailRow("Total Amount", "₱${"%.2f".format(reservation.totalAmount)}", isBold = true)
-                            TicketDetailRow("Status", reservation.status, valueColor = MaterialTheme.colorScheme.primary)
+                            TicketDetailRow(stringResource(R.string.label_payment_method), reservation.paymentMethod)
+                            TicketDetailRow(stringResource(R.string.label_total_amount), "₱${"%.2f".format(reservation.totalAmount)}", isBold = true)
+                            TicketDetailRow(stringResource(R.string.label_status), reservation.status, valueColor = MaterialTheme.colorScheme.primary)
                             TicketDetailRow("Purchased on", reservation.createdAt)
                         }
                     }

@@ -1,3 +1,79 @@
 <resources>
     <string name="app_name">TicketEasy</string>
+
+    <!-- Navigation -->
+    <string name="title_home">Home</string>
+    <string name="title_movies">Movies</string>
+    <string name="title_orders">My Orders</string>
+    <string name="title_profile">Profile</string>
+    <string name="title_notifications">Notifications</string>
+    <string name="title_favorites">Favorite Movies</string>
+    <string name="title_movie_details">Movie Details</string>
+    <string name="title_select_seats">Select Seats</string>
+    <string name="title_reservation_summary">Reservation Summary</string>
+    <string name="title_payment">Payment</string>
+    <string name="title_ticket_details">Ticket Details</string>
+
+    <!-- Actions -->
+    <string name="action_login">Login</string>
+    <string name="action_signup">Sign Up</string>
+    <string name="action_logout">Logout</string>
+    <string name="action_edit_profile">Edit Profile</string>
+    <string name="action_save_changes">Save Changes</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_checkout">Proceed to Checkout</string>
+    <string name="action_confirm_payment">Confirm Payment</string>
+    <string name="action_view_ticket">View Ticket</string>
+    <string name="action_go_to_orders">Go to My Orders</string>
+    <string name="action_browse_movies">Browse Movies</string>
+    <string name="action_view_more">View More</string>
+    <string name="action_mark_all_read">Mark all as read</string>
+    <string name="action_apply_filters">Apply Filters</string>
+    <string name="action_clear_all">Clear All</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- Labels -->
+    <string name="label_full_name">Full Name</string>
+    <string name="label_email">Email</string>
+    <string name="label_mobile_number">Mobile Number</string>
+    <string name="label_password">Password</string>
+    <string name="label_confirm_password">Confirm Password</string>
+    <string name="label_age">Age</string>
+    <string name="label_cinema">Cinema</string>
+    <string name="label_date">Date</string>
+    <string name="label_time">Time</string>
+    <string name="label_seats">Seats</string>
+    <string name="label_price_per_seat">Price per seat</string>
+    <string name="label_total_amount">Total Amount</string>
+    <string name="label_status">Status</string>
+    <string name="label_dark_mode">Dark Mode</string>
+    <string name="label_plot_summary">Plot Summary</string>
+    <string name="label_select_date">Select Date</string>
+    <string name="label_select_showtime">Select Showtime</string>
+    <string name="label_payment_method">Payment Method</string>
+    <string name="label_ticket_id">Ticket ID</string>
+
+    <!-- Messages -->
+    <string name="msg_payment_success">Payment Successful!</string>
+    <string name="msg_reservation_confirmed">Your reservation has been confirmed.</string>
+    <string name="msg_simulation_disclaimer">This is a school-project simulation. No real payment will be processed.</string>
+    <string name="msg_empty_orders">You have no confirmed ticket orders yet.</string>
+    <string name="msg_empty_notifications">You have no notifications yet.</string>
+    <string name="msg_empty_favorites">You have not saved any favorite movies yet.</string>
+    <string name="msg_no_movies_found">No movies found matching your criteria.</string>
+    <string name="msg_online_unavailable">Online movie details are unavailable. Showing local information.</string>
+    <string name="msg_no_api_key">OMDb API key is not configured. Showing local information.</string>
+    <string name="msg_seat_conflict">Some selected seats just became unavailable.</string>
+    <string name="msg_max_seats">You can select up to 6 seats.</string>
+
+    <!-- Accessibility -->
+    <string name="acc_back">Back</string>
+    <string name="acc_notifications">Notifications</string>
+    <string name="acc_favorite">Favorite</string>
+    <string name="acc_remove_favorite">Remove from favorites</string>
+    <string name="acc_add_favorite">Add to favorites</string>
+    <string name="acc_show_password">Show password</string>
+    <string name="acc_hide_password">Hide password</string>
 </resources>
