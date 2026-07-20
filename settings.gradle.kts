@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Project_SMTix"
+rootProject.name = "TicketEasy"
 include(":app")
  
