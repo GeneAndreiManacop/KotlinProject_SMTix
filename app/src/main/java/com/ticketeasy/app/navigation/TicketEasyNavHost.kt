@@ -24,13 +24,16 @@ import com.ticketeasy.app.ui.screens.MovieDetailsScreen
 import com.ticketeasy.app.ui.screens.MoviesScreen
 import com.ticketeasy.app.ui.screens.NotificationsScreen
 import com.ticketeasy.app.ui.screens.OrdersScreen
+import com.ticketeasy.app.ui.screens.PaymentPlaceholderScreen
 import com.ticketeasy.app.ui.screens.ProfileScreen
-import com.ticketeasy.app.ui.screens.ReservationPlaceholderScreen
+import com.ticketeasy.app.ui.screens.ReservationScreen
+import com.ticketeasy.app.ui.screens.ReservationSummaryScreen
 import com.ticketeasy.app.ui.screens.SignUpScreen
 import com.ticketeasy.app.ui.viewmodel.AuthViewModel
 import com.ticketeasy.app.ui.viewmodel.FavoritesViewModel
 import com.ticketeasy.app.ui.viewmodel.MovieDetailsViewModel
 import com.ticketeasy.app.ui.viewmodel.MoviesViewModel
+import com.ticketeasy.app.ui.viewmodel.ReservationViewModel
 
 @Composable
 fun TicketEasyNavHost(
@@ -38,7 +41,8 @@ fun TicketEasyNavHost(
     authViewModel: AuthViewModel,
     moviesViewModel: MoviesViewModel,
     favoritesViewModel: FavoritesViewModel,
-    movieDetailsViewModel: MovieDetailsViewModel
+    movieDetailsViewModel: MovieDetailsViewModel,
+    reservationViewModel: ReservationViewModel
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -198,9 +202,32 @@ fun TicketEasyNavHost(
             ) { backStackEntry ->
                 val movieKey = backStackEntry.arguments?.getString("movieKey") ?: ""
                 val showtimeId = backStackEntry.arguments?.getString("showtimeId") ?: ""
-                ReservationPlaceholderScreen(
+                val userId = profileState.user?.id ?: -1L
+
+                ReservationScreen(
                     movieKey = movieKey,
                     showtimeId = showtimeId,
+                    userId = userId,
+                    onBack = { navController.popBackStack() },
+                    onContinue = {
+                        navController.navigate(Screen.ReservationSummary.route)
+                    },
+                    viewModel = reservationViewModel
+                )
+            }
+            composable(Screen.ReservationSummary.route) {
+                val userId = profileState.user?.id ?: -1L
+                ReservationSummaryScreen(
+                    userId = userId,
+                    onBack = { navController.popBackStack() },
+                    onCheckout = {
+                        navController.navigate(Screen.Payment.route)
+                    },
+                    viewModel = reservationViewModel
+                )
+            }
+            composable(Screen.Payment.route) {
+                PaymentPlaceholderScreen(
                     onBack = { navController.popBackStack() }
                 )
             }

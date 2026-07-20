@@ -14,7 +14,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
     companion object {
         private const val DATABASE_NAME = "ticketeasy.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
 
         private const val TABLE_USERS = "users"
         private const val COLUMN_ID = "id"
@@ -32,6 +32,22 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         private const val COLUMN_FAV_MOVIE_KEY = "movie_key"
         private const val COLUMN_FAV_MOVIE_TITLE = "movie_title"
         private const val COLUMN_FAV_SAVED_AT = "saved_at"
+
+        private const val TABLE_RESERVATIONS = "reservations"
+        private const val COLUMN_RES_ID = "id"
+        private const val COLUMN_RES_TICKET_ID = "ticket_id"
+        private const val COLUMN_RES_USER_ID = "user_id"
+        private const val COLUMN_RES_MOVIE_KEY = "movie_key"
+        private const val COLUMN_RES_MOVIE_TITLE = "movie_title"
+        private const val COLUMN_RES_CINEMA_NUMBER = "cinema_number"
+        private const val COLUMN_RES_SHOW_DATE = "show_date"
+        private const val COLUMN_RES_SHOW_TIME = "show_time"
+        private const val COLUMN_RES_SELECTED_SEATS = "selected_seats"
+        private const val COLUMN_RES_PRICE_PER_SEAT = "price_per_seat"
+        private const val COLUMN_RES_TOTAL_AMOUNT = "total_amount"
+        private const val COLUMN_RES_PAYMENT_METHOD = "payment_method"
+        private const val COLUMN_RES_STATUS = "status"
+        private const val COLUMN_RES_CREATED_AT = "created_at"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -50,6 +66,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         db.execSQL(createUsersTable)
 
         createFavoritesTable(db)
+        createReservationsTable(db)
     }
 
     private fun createFavoritesTable(db: SQLiteDatabase) {
@@ -66,9 +83,34 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         db.execSQL(createFavoritesTable)
     }
 
+    private fun createReservationsTable(db: SQLiteDatabase) {
+        val createReservationsTable = """
+            CREATE TABLE IF NOT EXISTS $TABLE_RESERVATIONS (
+                $COLUMN_RES_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COLUMN_RES_TICKET_ID TEXT NOT NULL UNIQUE,
+                $COLUMN_RES_USER_ID INTEGER NOT NULL,
+                $COLUMN_RES_MOVIE_KEY TEXT NOT NULL,
+                $COLUMN_RES_MOVIE_TITLE TEXT NOT NULL,
+                $COLUMN_RES_CINEMA_NUMBER INTEGER NOT NULL,
+                $COLUMN_RES_SHOW_DATE TEXT NOT NULL,
+                $COLUMN_RES_SHOW_TIME TEXT NOT NULL,
+                $COLUMN_RES_SELECTED_SEATS TEXT NOT NULL,
+                $COLUMN_RES_PRICE_PER_SEAT REAL NOT NULL,
+                $COLUMN_RES_TOTAL_AMOUNT REAL NOT NULL,
+                $COLUMN_RES_PAYMENT_METHOD TEXT NOT NULL,
+                $COLUMN_RES_STATUS TEXT NOT NULL,
+                $COLUMN_RES_CREATED_AT TEXT NOT NULL
+            )
+        """.trimIndent()
+        db.execSQL(createReservationsTable)
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             createFavoritesTable(db)
+        }
+        if (oldVersion < 3) {
+            createReservationsTable(db)
         }
     }
 
@@ -263,5 +305,28 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
         }
         cursor?.close()
         return favorites
+    }
+
+    fun getReservedSeats(movieKey: String, cinemaNumber: Int, showDate: String, showTime: String): List<String> {
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_RESERVATIONS,
+            arrayOf(COLUMN_RES_SELECTED_SEATS),
+            "$COLUMN_RES_MOVIE_KEY = ? AND $COLUMN_RES_CINEMA_NUMBER = ? AND $COLUMN_RES_SHOW_DATE = ? AND $COLUMN_RES_SHOW_TIME = ? AND $COLUMN_RES_STATUS = ?",
+            arrayOf(movieKey, cinemaNumber.toString(), showDate, showTime, "CONFIRMED"),
+            null,
+            null,
+            null
+        )
+
+        val allSeats = mutableListOf<String>()
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                val seatString = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_SELECTED_SEATS))
+                allSeats.addAll(seatString.split(",").filter { it.isNotEmpty() })
+            } while (cursor.moveToNext())
+        }
+        cursor?.close()
+        return allSeats
     }
 }
