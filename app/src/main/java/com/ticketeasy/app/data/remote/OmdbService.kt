@@ -30,18 +30,24 @@ data class OmdbMetadata(
 interface OmdbService {
     suspend fun fetchMovieMetadata(title: String, year: String? = null): OmdbResult
     fun cancelAllRequests()
+    fun isApiKeyConfigured(): Boolean
 }
 
 class VolleyOmdbService(private val context: Context) : OmdbService {
 
     private val requestQueue = VolleyRequestQueue.getInstance(context)
 
-    override suspend fun fetchMovieMetadata(title: String, year: String?): OmdbResult {
+    override fun isApiKeyConfigured(): Boolean {
         val apiKey = BuildConfig.OMDB_API_KEY
-        if (apiKey.isEmpty() || apiKey == "YOUR_8_CHARACTER_KEY") {
+        return apiKey.isNotEmpty() && apiKey != "YOUR_8_CHARACTER_KEY"
+    }
+
+    override suspend fun fetchMovieMetadata(title: String, year: String?): OmdbResult {
+        if (!isApiKeyConfigured()) {
             return OmdbResult.MissingApiKey
         }
-
+        
+        val apiKey = BuildConfig.OMDB_API_KEY
         val url = buildUrl(title, year, apiKey)
 
         return suspendCancellableCoroutine { continuation ->

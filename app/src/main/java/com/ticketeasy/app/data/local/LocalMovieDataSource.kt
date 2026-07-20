@@ -2,6 +2,7 @@ package com.ticketeasy.app.data.local
 
 import com.ticketeasy.app.data.model.Movie
 import com.ticketeasy.app.data.model.MovieStatus
+import com.ticketeasy.app.data.model.Showtime
 
 object LocalMovieDataSource {
     val movies = listOf(
@@ -16,7 +17,12 @@ object LocalMovieDataSource {
             status = MovieStatus.NOW_SHOWING,
             cinemaNumbers = listOf(1, 2),
             posterResId = null,
-            ticketPrice = 350.0
+            ticketPrice = 350.0,
+            schedules = listOf(
+                Showtime("moana-1-1300", "moana", 1, "2026-07-20", "13:00", 350.0),
+                Showtime("moana-1-1600", "moana", 1, "2026-07-20", "16:00", 350.0),
+                Showtime("moana-2-1900", "moana", 2, "2026-07-20", "19:00", 350.0)
+            )
         ),
         Movie(
             movieKey = "toy_story_5",
@@ -29,7 +35,10 @@ object LocalMovieDataSource {
             status = MovieStatus.COMING_SOON,
             cinemaNumbers = listOf(3),
             posterResId = null,
-            ticketPrice = 300.0
+            ticketPrice = 300.0,
+            schedules = listOf(
+                Showtime("toy5-3-1100", "toy_story_5", 3, "2026-07-21", "11:00", 300.0)
+            )
         ),
         Movie(
             movieKey = "the_odyssey",
@@ -42,7 +51,11 @@ object LocalMovieDataSource {
             status = MovieStatus.ADVANCE_BOOKING,
             cinemaNumbers = listOf(4, 5),
             posterResId = null,
-            ticketPrice = 400.0
+            ticketPrice = 400.0,
+            schedules = listOf(
+                Showtime("ody-4-1400", "the_odyssey", 4, "2026-07-22", "14:00", 400.0),
+                Showtime("ody-5-1730", "the_odyssey", 5, "2026-07-22", "17:30", 400.0)
+            )
         ),
         Movie(
             movieKey = "backrooms",
@@ -55,7 +68,11 @@ object LocalMovieDataSource {
             status = MovieStatus.SPECIAL_SCREENING,
             cinemaNumbers = listOf(6, 7),
             posterResId = null,
-            ticketPrice = 450.0
+            ticketPrice = 450.0,
+            schedules = listOf(
+                Showtime("back-6-2100", "backrooms", 6, "2026-07-23", "21:00", 450.0),
+                Showtime("back-7-2330", "backrooms", 7, "2026-07-23", "23:30", 450.0)
+            )
         )
     )
 }

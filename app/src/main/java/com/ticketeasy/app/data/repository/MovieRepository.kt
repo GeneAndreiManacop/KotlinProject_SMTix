@@ -32,8 +32,8 @@ class MovieRepository(
                     runtime = metadata.runtime,
                     genres = if (metadata.genres.isNotEmpty()) metadata.genres else movie.genres,
                     plot = if (metadata.plot != "Movie description unavailable") metadata.plot else movie.plot,
-                    // Poster URL is parsed but not used for display yet as per requirements
-                    // imdbId is available if needed
+                    posterUrl = metadata.posterUrl ?: movie.posterUrl,
+                    imdbId = metadata.imdbId
                 )
             }
             else -> movie // Return local data as fallback for any failure

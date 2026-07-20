@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ticketeasy.app.data.model.Movie
 import com.ticketeasy.app.data.model.MovieStatus
-import com.ticketeasy.app.data.remote.OmdbResult
 import com.ticketeasy.app.data.remote.OmdbService
 import com.ticketeasy.app.data.repository.MovieRepository
 import kotlinx.coroutines.async
@@ -91,12 +90,10 @@ class MoviesViewModel(
             
             if (!anyChanged) {
                 enrichmentFailed = true
-                message = "Online movie details are unavailable. Showing local information."
-                
-                // Specific check for missing key to show a better message
-                val result = omdbService?.fetchMovieMetadata("Moana")
-                if (result is OmdbResult.MissingApiKey) {
-                    message = "OMDb API key is not configured. Showing local information."
+                message = if (omdbService?.isApiKeyConfigured() == false) {
+                    "OMDb API key is not configured. Showing local information."
+                } else {
+                    "Online movie details are unavailable. Showing local information."
                 }
             }
 

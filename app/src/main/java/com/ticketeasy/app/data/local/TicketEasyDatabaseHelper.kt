@@ -36,7 +36,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
     override fun onCreate(db: SQLiteDatabase) {
         val createUsersTable = """
-            CREATE TABLE $TABLE_USERS (
+            CREATE TABLE IF NOT EXISTS $TABLE_USERS (
                 $COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT,
                 $COLUMN_FULL_NAME TEXT NOT NULL,
                 $COLUMN_AGE INTEGER NOT NULL,
@@ -54,7 +54,7 @@ class TicketEasyDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DAT
 
     private fun createFavoritesTable(db: SQLiteDatabase) {
         val createFavoritesTable = """
-            CREATE TABLE $TABLE_FAVORITES (
+            CREATE TABLE IF NOT EXISTS $TABLE_FAVORITES (
                 $COLUMN_FAV_ID INTEGER PRIMARY KEY AUTOINCREMENT,
                 $COLUMN_FAV_USER_ID INTEGER NOT NULL,
                 $COLUMN_FAV_MOVIE_KEY TEXT NOT NULL,

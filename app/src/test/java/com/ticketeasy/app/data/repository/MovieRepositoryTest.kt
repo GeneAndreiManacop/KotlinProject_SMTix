@@ -19,6 +19,7 @@ class MovieRepositoryTest {
     private class FakeOmdbService(var result: OmdbResult) : OmdbService {
         override suspend fun fetchMovieMetadata(title: String, year: String?): OmdbResult = result
         override fun cancelAllRequests() {}
+        override fun isApiKeyConfigured(): Boolean = true
     }
 
     private val localMovie = Movie(
@@ -55,6 +56,8 @@ class MovieRepositoryTest {
         assertEquals("113 min", result.runtime)
         assertEquals(listOf("Animation", "Family"), result.genres)
         assertEquals("Enriched plot", result.plot)
+        assertEquals("https://example.com/poster.jpg", result.posterUrl)
+        assertEquals("tt123", result.imdbId)
         // Verify local data is preserved
         assertEquals("moana", result.movieKey)
         assertEquals(MovieStatus.NOW_SHOWING, result.status)
